@@ -4,7 +4,7 @@
 #>
 
 param(
-    [string]$RepoUrl = "https://github.com/Pradeep3072/ds-api-saver-legal.git",
+    [string]$RepoUrl = "https://github.com/Pradeep3072/D-s-API-saver-terms-page.git",
     [string]$TargetDir = "$PSScriptRoot\legal_pages_export"
 )
 
@@ -27,9 +27,9 @@ Copy-Item "$PSScriptRoot\docs\terms_and_conditions.html" -Destination "$TargetDi
 
 This repository hosts the official Privacy Policy and Terms of Service for **D's API Saver** via GitHub Pages.
 
-- **Website / Legal Center**: https://pradeep3072.github.io/ds-api-saver-legal/
-- **Privacy Policy**: https://pradeep3072.github.io/ds-api-saver-legal/privacy_policy.html
-- **Terms & Conditions**: https://pradeep3072.github.io/ds-api-saver-legal/terms_and_conditions.html
+- **Website / Legal Center**: https://pradeep3072.github.io/D-s-API-saver-terms-page/
+- **Privacy Policy**: https://pradeep3072.github.io/D-s-API-saver-terms-page/privacy_policy.html
+- **Terms & Conditions**: https://pradeep3072.github.io/D-s-API-saver-terms-page/terms_and_conditions.html
 
 Zero telemetry. Radical privacy. 100% offline-first.
 "@ | Out-File -Encoding utf8 "$TargetDir\README.md"
