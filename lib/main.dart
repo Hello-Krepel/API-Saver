@@ -11,25 +11,48 @@ import 'core/desktop_integration.dart';
 import 'core/browser_bridge_service.dart';
 import 'core/widget_service.dart';
 import 'ui/widgets/quick_switcher_dialog.dart';
+import 'ui/widgets/desktop_title_bar.dart';
 
 final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
 DesktopIntegrationService? desktopService;
 final BrowserBridgeService browserBridge = BrowserBridgeService();
 
+bool _isQuickSwitcherOpen = false;
+
+Future<void> _handleQuickSwitcherTriggered() async {
+  if (_isQuickSwitcherOpen) {
+    if (navigatorKey.currentState?.canPop() ?? false) {
+      navigatorKey.currentState?.pop();
+    }
+    _isQuickSwitcherOpen = false;
+    return;
+  }
+
+  await desktopService?.showAppAndFocus();
+
+  final context = navigatorKey.currentContext;
+  if (context != null) {
+    _isQuickSwitcherOpen = true;
+    showDialog(
+      context: context,
+      barrierDismissible: true,
+      barrierColor: Colors.black54,
+      builder: (context) => QuickSwitcherDialog(
+        onDismissed: () {
+          _isQuickSwitcherOpen = false;
+        },
+      ),
+    ).then((_) {
+      _isQuickSwitcherOpen = false;
+    });
+  }
+}
+
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   
   desktopService = DesktopIntegrationService(
-    onQuickSwitcherTriggered: () {
-      if (navigatorKey.currentContext != null) {
-        showDialog(
-          context: navigatorKey.currentContext!,
-          barrierDismissible: true,
-          barrierColor: Colors.black54,
-          builder: (context) => const QuickSwitcherDialog(),
-        );
-      }
-    },
+    onQuickSwitcherTriggered: _handleQuickSwitcherTriggered,
   );
   await desktopService?.initialize();
 
@@ -51,6 +74,7 @@ class ApiKeyManagerApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       title: "D's API Saver",
+      debugShowCheckedModeBanner: false,
       navigatorKey: navigatorKey,
       theme: ThemeData.dark().copyWith(
         primaryColor: Colors.deepPurple,
@@ -65,6 +89,28 @@ class ApiKeyManagerApp extends StatelessWidget {
         ),
         cardColor: const Color(0xFF1E1E1E),
       ),
+      builder: (context, child) {
+        final content = child ?? const SizedBox.shrink();
+        if (!DesktopTitleBar.isDesktop) {
+          return content;
+        }
+        return Overlay(
+          initialEntries: [
+            OverlayEntry(
+              builder: (context) => Material(
+                color: const Color(0xFF121212),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const DesktopTitleBar(),
+                    Expanded(child: content),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        );
+      },
       home: const AutoLockWrapper(child: AuthWrapper()),
     );
   }

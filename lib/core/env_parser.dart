@@ -47,6 +47,8 @@ class EnvParser {
     if (keyName.contains('sendgrid')) return 'SendGrid';
     if (keyName.contains('twilio')) return 'Twilio';
     if (keyName.contains('anthropic')) return 'Anthropic';
+    if (keyName.contains('nvidia') || keyName.contains('nim')) return 'NVIDIA';
+    if (keyName.contains('grok') || keyName.contains('xai')) return 'xAI / Grok';
     return 'Other';
   }
 }

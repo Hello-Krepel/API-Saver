@@ -21,7 +21,7 @@ Based on the original Concept Document, here is the current progress of the appl
 - **Share-Sheet Integration:** Supports receiving text (API keys) via native Android share-sheet and instantly opens the "Add Key" dialog.
 - **Quick-add from Clipboard:** Automatically parses clipboard contents on app resume for recognized API key formats and prompts to save.
 - **Dead-man Switch:** Optional security feature to permanently wipe the vault if not unlocked for a configurable period (30, 60, 90, 180, or 365 days).
-- **"Test Key" Action:** Native testing of keys directly against provider endpoints (e.g., OpenAI, GitHub) with visual status badges.
+- **"Test Key" Action:** Native live testing of keys against 9 provider endpoints (OpenAI, Anthropic Claude, Google Gemini, Groq, Hugging Face, Mistral AI, Cohere, OpenRouter, GitHub) with visual status badges and timeout protection.
 - **Usage Logs:** Tracks and displays an action history for each key (copied, tested, edited) directly in the key details view.
 - **Multiple Vaults:** Support for separate work and personal vaults with different master passwords.
 - **Quick Switcher:** Global Spotlight/Raycast-style overlay to retrieve keys via `Ctrl/Cmd + Shift + K`.

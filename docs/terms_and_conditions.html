@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Terms and Conditions - D's API Saver</title>
+  <style>
+    :root {
+      --bg: #0d1117;
+      --card-bg: #161b22;
+      --border: #30363d;
+      --text: #c9d1d9;
+      --heading: #58a6ff;
+      --accent: #00e676;
+      --muted: #8b949e;
+      --warning: #f85149;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      line-height: 1.65;
+      background-color: var(--bg);
+      color: var(--text);
+      margin: 0;
+      padding: 0;
+    }
+    .container {
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 40px 24px;
+    }
+    header {
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 24px;
+      margin-bottom: 32px;
+    }
+    h1 {
+      color: #ffffff;
+      font-size: 2.2rem;
+      margin-bottom: 8px;
+    }
+    .meta {
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+    h2 {
+      color: var(--heading);
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 8px;
+      margin-top: 36px;
+      font-size: 1.4rem;
+    }
+    h3 {
+      color: #ffffff;
+      margin-top: 20px;
+      font-size: 1.15rem;
+    }
+    p, li {
+      color: var(--text);
+      font-size: 1rem;
+    }
+    ul {
+      padding-left: 20px;
+    }
+    li {
+      margin-bottom: 8px;
+    }
+    .badge {
+      display: inline-block;
+      background-color: rgba(0, 230, 118, 0.15);
+      color: var(--accent);
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-weight: 600;
+      font-size: 0.85rem;
+      margin-bottom: 16px;
+    }
+    .callout {
+      background-color: rgba(248, 81, 73, 0.1);
+      border-left: 4px solid var(--warning);
+      padding: 16px 20px;
+      border-radius: 0 8px 8px 0;
+      margin: 20px 0;
+    }
+    .callout h4 {
+      color: var(--warning);
+      margin: 0 0 8px 0;
+      font-size: 1.05rem;
+    }
+    .card {
+      background-color: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 20px;
+      margin: 20px 0;
+    }
+    a {
+      color: var(--heading);
+      text-decoration: none;
+    }
+    a:hover {
+      text-decoration: underline;
+    }
+    footer {
+      border-top: 1px solid var(--border);
+      margin-top: 50px;
+      padding-top: 20px;
+      color: var(--muted);
+      font-size: 0.9rem;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="badge">Legal Document</div>
+      <h1>Terms and Conditions</h1>
+      <div class="meta">
+        <strong>Application:</strong> D's API Saver (com.apikeymanager.api_key_manager)<br>
+        <strong>Effective Date:</strong> September 14, 2026 | <strong>Last Updated:</strong> September 14, 2026
+      </div>
+    </header>
+
+    <p>Please read these Terms and Conditions ("Terms", "Agreement") carefully before downloading, installing, or using the <strong>D's API Saver</strong> mobile application (the "Application" or "App"), operated and provided by the developers ("we", "us", or "our").</p>
+    <p>By installing, accessing, or using the Application, you agree to be bound by these Terms. If you do not agree to all terms and conditions set forth herein, do not install or use the Application.</p>
+
+    <h2>1. Description of the Application</h2>
+    <p><strong>D's API Saver</strong> is a privacy-focused, zero-knowledge, offline credential management utility for AI model and developer API keys. Features include:</p>
+    <ul>
+      <li>Client-side encrypted vault storage for API keys, endpoints, and tags using Argon2id and AES-256-GCM encryption.</li>
+      <li>Biometric vault unlocking via native device hardware authentication.</li>
+      <li>Direct API endpoint pinging and verification ("Test Key") against AI model providers.</li>
+      <li>Security tools including auto-locking, clipboard clearing, and an optional dead-man's wipe switch.</li>
+      <li>Local Android Home-screen widget integration for rapid, masked access to favorite keys.</li>
+      <li>Optional local desktop/browser bridge on localhost port 41233.</li>
+    </ul>
+
+    <h2>2. Zero-Knowledge Architecture & Encryption</h2>
+    <h3>2.1 Client-Side Encryption</h3>
+    <p>All sensitive credentials and vault configurations are encrypted and stored locally on your device. We do not operate remote servers, cloud databases, or customer account backends that receive or maintain your credentials.</p>
+
+    <div class="callout">
+      <h4>CRITICAL NOTICE: Master Password Non-Recoverability</h4>
+      <p>Because your vault is encrypted strictly with a key derived from your master password using Argon2id and AES-256-GCM, <strong>we cannot recover, reset, bypass, or decrypt your vault if you lose or forget your master password.</strong> You must maintain safe offline backups of your master password and encrypted exports.</p>
+    </div>
+
+    <h3>2.2 Dead-Man's Switch</h3>
+    <p>If you choose to enable the Dead-Man's Switch in application settings, the Application will automatically and irreversibly erase your local vault data if the vault remains locked past your chosen expiration window. You accept full responsibility for any data erasure resulting from this feature.</p>
+
+    <h2>3. Third-Party APIs, Providers, and Billing</h2>
+    <h3>3.1 Third-Party Relationships</h3>
+    <p>The Application enables you to organize keys provided by third parties (including OpenAI, Anthropic, Google Gemini, Groq, Mistral AI, Hugging Face, Cohere, OpenRouter, GitHub, and others). You are solely responsible for maintaining valid subscriptions, following provider policies, and managing API costs.</p>
+
+    <h3>3.2 Test Key Endpoint Invocations</h3>
+    <p>When you click "Test Key", the Application dispatches a direct HTTPS request to the respective provider's public API from your device. No traffic is routed through our servers. Any tokens or API charges billed by the provider for test queries remain your sole responsibility.</p>
+
+    <h2>4. Permissions and Local Bridge</h2>
+    <ul>
+      <li><strong>USE_BIOMETRIC / USE_FINGERPRINT:</strong> Handled entirely by the Android OS framework. Your biometric templates never leave device hardware.</li>
+      <li><strong>INTERNET:</strong> Utilized strictly for outbound provider endpoint verification and home-screen widget data synchronization. No personal data, tracking metrics, or analytics are transmitted.</li>
+      <li><strong>Local Companion Bridge:</strong> If enabled, opens a local-only server on <code>127.0.0.1:41233</code>. You are responsible for the physical and process security of your local environment.</li>
+    </ul>
+
+    <h2>5. Disclaimer of Warranties & Limitation of Liability</h2>
+    <div class="card">
+      <p>THE APPLICATION IS PROVIDED ON AN <strong>"AS IS"</strong> AND <strong>"AS AVAILABLE"</strong> BASIS WITHOUT WARRANTIES OF ANY KIND. IN NO EVENT SHALL THE DEVELOPERS BE LIABLE FOR ANY INDIRECT, INCIDENTAL, SPECIAL, OR CONSEQUENTIAL DAMAGES, INCLUDING LOSS OF DATA, REVENUE, OR PROFIT, UNRECOVERED MASTER PASSWORDS, THIRD-PARTY API CHARGES, OR INADVERTENT VAULT ERASE RESULTING FROM THE DEAD-MAN'S SWITCH.</p>
+    </div>
+
+    <h2>6. Termination</h2>
+    <p>You may terminate this Agreement at any time simply by uninstalling the Application. Uninstallation permanently removes local app sandboxes and vault storage from your device.</p>
+
+    <h2>7. Contact Information</h2>
+    <p>For inquiries or issues regarding these Terms, please contact:</p>
+    <ul>
+      <li><strong>Application Name:</strong> D's API Saver</li>
+      <li><strong>Package Name:</strong> com.apikeymanager.api_key_manager</li>
+      <li><strong>Email:</strong> <a href="mailto:pradeep.support@apikeymanager.com">pradeep.support@apikeymanager.com</a></li>
+      <li><strong>Repository:</strong> <a href="https://github.com/Pradeep3072/D-s-API-saver">GitHub Repository</a></li>
+    </ul>
+
+    <footer>
+      &copy; 2026 D's API Saver. All rights reserved. Built with privacy and zero-knowledge security.
+    </footer>
+  </div>
+</body>
+</html>

@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Privacy Policy - D's API Saver</title>
+  <style>
+    :root {
+      --bg: #0d1117;
+      --card-bg: #161b22;
+      --border: #30363d;
+      --text: #c9d1d9;
+      --heading: #58a6ff;
+      --accent: #00e676;
+      --muted: #8b949e;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      line-height: 1.65;
+      background-color: var(--bg);
+      color: var(--text);
+      margin: 0;
+      padding: 0;
+    }
+    .container {
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 40px 24px;
+    }
+    header {
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 24px;
+      margin-bottom: 32px;
+    }
+    h1 {
+      color: #ffffff;
+      font-size: 2.2rem;
+      margin-bottom: 8px;
+    }
+    .meta {
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+    h2 {
+      color: var(--heading);
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 8px;
+      margin-top: 36px;
+      font-size: 1.4rem;
+    }
+    h3 {
+      color: #ffffff;
+      margin-top: 20px;
+      font-size: 1.15rem;
+    }
+    p, li {
+      color: var(--text);
+      font-size: 1rem;
+    }
+    ul {
+      padding-left: 20px;
+    }
+    li {
+      margin-bottom: 8px;
+    }
+    .badge {
+      display: inline-block;
+      background-color: rgba(0, 230, 118, 0.15);
+      color: var(--accent);
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-weight: 600;
+      font-size: 0.85rem;
+      margin-bottom: 16px;
+    }
+    .card {
+      background-color: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 20px;
+      margin: 20px 0;
+    }
+    a {
+      color: var(--heading);
+      text-decoration: none;
+    }
+    a:hover {
+      text-decoration: underline;
+    }
+    footer {
+      border-top: 1px solid var(--border);
+      margin-top: 50px;
+      padding-top: 20px;
+      color: var(--muted);
+      font-size: 0.9rem;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="badge">Privacy First</div>
+      <h1>Privacy Policy</h1>
+      <div class="meta">
+        <strong>Application:</strong> D's API Saver (com.apikeymanager.api_key_manager)<br>
+        <strong>Effective Date:</strong> September 14, 2026 | <strong>Last Updated:</strong> September 14, 2026
+      </div>
+    </header>
+
+    <p>This Privacy Policy explains how <strong>D's API Saver</strong> ("we", "our", or "us") manages and protects your information when you use our mobile application (the "Application").</p>
+    <p>We believe your API credentials are your own. The Application is intentionally built with a <strong>zero-knowledge, offline-first architecture</strong>.</p>
+
+    <h2>1. Highlights of Our Privacy Practice</h2>
+    <div class="card">
+      <ul>
+        <li><strong>No Telemetry or Tracking:</strong> We collect zero analytics, crash reports, personal profiles, or device usage statistics.</li>
+        <li><strong>No Cloud Vaults:</strong> We do not store, synchronize, or transmit your credentials to our servers.</li>
+        <li><strong>Client-Side Encryption:</strong> All data is secured on your device using AES-256-GCM authenticated encryption and Argon2id key derivation.</li>
+        <li><strong>Direct Endpoint Testing:</strong> Key validation calls travel straight from your phone to provider APIs (OpenAI, Anthropic, Gemini, Groq, etc.) without third-party proxies.</li>
+      </ul>
+    </div>
+
+    <h2>2. Data Collection and Usage</h2>
+    <h3>2.1 Stored API Keys & Vaults</h3>
+    <p>Your keys, notes, tags, and configurations are stored in private, sandboxed app storage. Only you hold the master password required to derive the decryption keys.</p>
+
+    <h3>2.2 Biometrics</h3>
+    <p>When biometric unlock is used, authentication is handled completely by the Android operating system. The Application receives only a confirmation from the OS and has zero access to fingerprint or facial data.</p>
+
+    <h3>2.3 Clipboard Usage</h3>
+    <p>Clipboard content is read strictly in local device RAM when requested to assist with one-click key copying or quick-save parsing. Clipboard data is never transferred outside your device.</p>
+
+    <h2>3. Data Retention and Erasure</h2>
+    <p>Because all data lives on your device:</p>
+    <ul>
+      <li>You can delete any key, folder, or vault inside the application at any time.</li>
+      <li>Enabling the Dead-Man's Switch in Settings will wipe your vault automatically if left inactive past your chosen duration.</li>
+      <li>Uninstalling the app immediately wipes all application data and vaults from the device.</li>
+    </ul>
+
+    <h2>4. Children's Privacy</h2>
+    <p>We do not collect personal information from any individuals, including children under 13. The application does not collect any personally identifiable information (PII).</p>
+
+    <h2>5. Contact</h2>
+    <p>For questions regarding this Privacy Policy:</p>
+    <ul>
+      <li><strong>Email:</strong> <a href="mailto:pradeep.support@apikeymanager.com">pradeep.support@apikeymanager.com</a></li>
+      <li><strong>Developer:</strong> D's API Saver Development Team</li>
+      <li><strong>GitHub:</strong> <a href="https://github.com/Pradeep3072/D-s-API-saver">Project Repository</a></li>
+    </ul>
+
+    <footer>
+      &copy; 2026 D's API Saver. All rights reserved. Zero telemetry. Radical privacy.
+    </footer>
+  </div>
+</body>
+</html>

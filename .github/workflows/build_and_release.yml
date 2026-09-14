@@ -1,0 +1,200 @@
+name: Build & Release CI/CD
+
+on:
+  push:
+    branches: [ main ]
+    tags:
+      - 'v*.*.*'
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+    inputs:
+      create_release:
+        description: 'Publish a GitHub Release with assets'
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+jobs:
+  # -------------------------------------------------------------
+  # Job 1: Code Quality & Unit Tests
+  # -------------------------------------------------------------
+  quality-check:
+    name: Lint & Unit Tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Source Code
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+          cache: true
+
+      - name: Install Dependencies
+        run: flutter pub get
+
+      - name: Verify Formatting & Static Analysis
+        run: flutter analyze
+
+      - name: Run Unit Tests
+        run: flutter test
+
+  # -------------------------------------------------------------
+  # Job 2: Build Android Release Artifacts (APK & AAB)
+  # -------------------------------------------------------------
+  build-android:
+    name: Build Android APK
+    needs: quality-check
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Source Code
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+          cache: true
+
+      - name: Install Dependencies
+        run: flutter pub get
+
+      - name: Build Android Release APK
+        run: flutter build apk --release
+
+      - name: Build Android App Bundle (AAB)
+        run: flutter build appbundle --release
+
+      - name: Upload Android APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Ds_API_Saver_Android_APK
+          path: build/app/outputs/flutter-apk/app-release.apk
+
+      - name: Upload Android AAB Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Ds_API_Saver_Android_AAB
+          path: build/app/outputs/bundle/release/app-release.aab
+
+  # -------------------------------------------------------------
+  # Job 3: Build Windows Desktop Release x64
+  # -------------------------------------------------------------
+  build-windows:
+    name: Build Windows Desktop x64
+    needs: quality-check
+    runs-on: windows-latest
+    steps:
+      - name: Checkout Source Code
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+          cache: true
+
+      - name: Enable Windows Desktop Target
+        run: flutter config --enable-windows-desktop
+
+      - name: Install Dependencies
+        run: flutter pub get
+
+      - name: Build Windows Executable
+        run: flutter build windows --release
+
+      - name: Compress Windows Release Bundle
+        shell: pwsh
+        run: |
+          Compress-Archive -Path "build\windows\x64\runner\Release\*" -DestinationPath "Ds_API_Saver_Windows_x64.zip"
+
+      - name: Upload Windows x64 Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Ds_API_Saver_Windows_x64
+          path: Ds_API_Saver_Windows_x64.zip
+
+  # -------------------------------------------------------------
+  # Job 4: Package Companion Browser Extension
+  # -------------------------------------------------------------
+  package-extension:
+    name: Package Browser Extension
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Source Code
+        uses: actions/checkout@v4
+
+      - name: Create Extension ZIP Bundle
+        run: |
+          cd extensions/chrome_extension
+          zip -r ../../Ds_API_Saver_Browser_Extension.zip .
+
+      - name: Upload Browser Extension Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Ds_API_Saver_Browser_Extension
+          path: Ds_API_Saver_Browser_Extension.zip
+
+  # -------------------------------------------------------------
+  # Job 5: Publish GitHub Release (On Tag Push or Manual Dispatch)
+  # -------------------------------------------------------------
+  release:
+    name: Publish GitHub Release
+    needs: [build-android, build-windows, package-extension]
+    if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && github.event.inputs.create_release == 'true')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Source Code
+        uses: actions/checkout@v4
+
+      - name: Download Android APK
+        uses: actions/download-artifact@v4
+        with:
+          name: Ds_API_Saver_Android_APK
+          path: release_assets/
+
+      - name: Download Windows Release
+        uses: actions/download-artifact@v4
+        with:
+          name: Ds_API_Saver_Windows_x64
+          path: release_assets/
+
+      - name: Download Browser Extension
+        uses: actions/download-artifact@v4
+        with:
+          name: Ds_API_Saver_Browser_Extension
+          path: release_assets/
+
+      - name: Rename Artifacts for Release
+        run: |
+          mv release_assets/app-release.apk release_assets/Ds_API_Saver_Android.apk
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            release_assets/Ds_API_Saver_Android.apk
+            release_assets/Ds_API_Saver_Windows_x64.zip
+            release_assets/Ds_API_Saver_Browser_Extension.zip
+          generate_release_notes: true
+          draft: false
+          prerelease: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

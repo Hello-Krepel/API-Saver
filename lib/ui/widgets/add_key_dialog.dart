@@ -139,7 +139,7 @@ class _AddKeyDialogState extends State<AddKeyDialog> {
                   controller: _serviceController,
                   decoration: const InputDecoration(
                     labelText: 'Service / Provider',
-                    hintText: 'e.g. OpenAI, Anthropic, Gemini, Groq',
+                    hintText: 'e.g. OpenAI, Anthropic, Gemini, Groq, NVIDIA, Grok',
                     border: OutlineInputBorder(),
                   ),
                   validator: (val) => val == null || val.trim().isEmpty ? 'Please enter service name' : null,

@@ -1,15 +1,14 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
-import 'package:window_manager/window_manager.dart';
 import '../../models/api_key.dart';
 import '../../models/usage_log.dart';
 import '../../providers/vault_provider.dart';
 import '../../core/clipboard_service.dart';
 
 class QuickSwitcherDialog extends StatefulWidget {
-  const QuickSwitcherDialog({super.key});
+  final VoidCallback? onDismissed;
+  const QuickSwitcherDialog({super.key, this.onDismissed});
 
   @override
   State<QuickSwitcherDialog> createState() => _QuickSwitcherDialogState();
@@ -30,6 +29,7 @@ class _QuickSwitcherDialogState extends State<QuickSwitcherDialog> {
       final provider = context.read<VaultProvider>();
       if (!provider.isUnlocked) {
         // Close if the vault is locked. Let the user unlock it normally via the main screen.
+        widget.onDismissed?.call();
         Navigator.pop(context);
         return;
       }
@@ -44,6 +44,7 @@ class _QuickSwitcherDialogState extends State<QuickSwitcherDialog> {
 
   @override
   void dispose() {
+    widget.onDismissed?.call();
     _searchController.dispose();
     _focusNode.dispose();
     super.dispose();
@@ -81,10 +82,8 @@ class _QuickSwitcherDialogState extends State<QuickSwitcherDialog> {
         _selectCurrentKey();
         return KeyEventResult.handled;
       } else if (event.logicalKey == LogicalKeyboardKey.escape) {
+        widget.onDismissed?.call();
         Navigator.pop(context);
-        if (Platform.isWindows || Platform.isMacOS || Platform.isLinux) {
-           windowManager.hide();
-        }
         return KeyEventResult.handled;
       }
     }
@@ -103,41 +102,53 @@ class _QuickSwitcherDialogState extends State<QuickSwitcherDialog> {
     selectedKey.addUsageLog(UsageLog(action: 'copied', timestamp: DateTime.now()));
     await provider.updateKey(selectedKey);
 
+    widget.onDismissed?.call();
     if (mounted) {
       Navigator.pop(context);
-    }
-    
-    // Hide window so user can paste immediately
-    if (Platform.isWindows || Platform.isMacOS || Platform.isLinux) {
-      await windowManager.hide();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Copied "${selectedKey.name}" to clipboard'),
+          duration: const Duration(seconds: 2),
+          backgroundColor: Colors.teal.shade800,
+        ),
+      );
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    return Dialog(
-      backgroundColor: Colors.transparent,
-      elevation: 0,
-      insetPadding: const EdgeInsets.all(24),
-      child: Center(
-        child: Container(
-          width: 600,
-          constraints: const BoxConstraints(maxHeight: 400),
-          decoration: BoxDecoration(
-            color: const Color(0xFF1E1E28).withValues(alpha: 0.95),
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: Colors.white24, width: 1),
-            boxShadow: const [
-              BoxShadow(
-                color: Colors.black54,
-                blurRadius: 20,
-                offset: Offset(0, 10),
+    return GestureDetector(
+      behavior: HitTestBehavior.translucent,
+      onTap: () {
+        widget.onDismissed?.call();
+        Navigator.pop(context);
+      },
+      child: Material(
+        color: Colors.transparent,
+        child: Center(
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () {
+              // Prevent taps inside the dialog card from dismissing it
+            },
+            child: Container(
+              width: 600,
+              constraints: const BoxConstraints(maxHeight: 400),
+              decoration: BoxDecoration(
+                color: const Color(0xFF1E1E28).withValues(alpha: 0.95),
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: Colors.white24, width: 1),
+                boxShadow: const [
+                  BoxShadow(
+                    color: Colors.black54,
+                    blurRadius: 20,
+                    offset: Offset(0, 10),
+                  ),
+                ],
               ),
-            ],
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                 child: Row(
@@ -250,6 +261,8 @@ class _QuickSwitcherDialogState extends State<QuickSwitcherDialog> {
           ),
         ),
       ),
-    );
+    ),
+  ),
+);
   }
 }

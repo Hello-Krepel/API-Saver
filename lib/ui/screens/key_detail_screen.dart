@@ -7,6 +7,7 @@ import '../../models/usage_log.dart';
 import '../../providers/vault_provider.dart';
 import '../../core/key_tester_service.dart';
 import '../widgets/add_key_dialog.dart';
+import '../widgets/accessible_models_dialog.dart';
 
 class KeyDetailScreen extends StatefulWidget {
   final String keyId;
@@ -34,20 +35,87 @@ class _KeyDetailScreenState extends State<KeyDetailScreen> {
     key.addUsageLog(UsageLog(timestamp: DateTime.now(), action: 'tested', details: 'Result: $result'));
     await vaultProvider.updateKey(key);
 
-    Color resultColor;
+    Color statusColor;
+    IconData statusIcon;
+    String statusTitle;
+    String statusSubtitle;
+
     if (result == 'valid') {
-      resultColor = Colors.greenAccent;
+      statusColor = const Color(0xFF10B981);
+      statusIcon = Icons.check_circle_rounded;
+      statusTitle = 'Key is Valid & Active';
+      statusSubtitle = 'Successfully authenticated with ${key.service}.';
     } else if (result == 'invalid') {
-      resultColor = Colors.redAccent;
+      statusColor = const Color(0xFFEF4444);
+      statusIcon = Icons.cancel_rounded;
+      statusTitle = 'Key is Invalid';
+      statusSubtitle = 'Authentication failed (401/403). Please verify your key.';
+    } else if (result == 'timeout') {
+      statusColor = const Color(0xFFF59E0B);
+      statusIcon = Icons.timer_off_rounded;
+      statusTitle = 'Connection Timeout';
+      statusSubtitle = 'The request timed out after 10s. Service may be slow.';
+    } else if (result == 'unsupported') {
+      statusColor = const Color(0xFF9CA3AF);
+      statusIcon = Icons.help_outline_rounded;
+      statusTitle = 'Unsupported Provider';
+      statusSubtitle = 'Automatic validation is not available for ${key.service}.';
     } else {
-      resultColor = Colors.orangeAccent;
+      statusColor = const Color(0xFFF59E0B);
+      statusIcon = Icons.warning_amber_rounded;
+      statusTitle = 'Test Result: ${result.toUpperCase()}';
+      statusSubtitle = 'Service returned: $result';
     }
 
+    scaffoldMessenger.hideCurrentSnackBar();
     scaffoldMessenger.showSnackBar(
       SnackBar(
-        content: Text('Test Result: ${result.toUpperCase()}'),
-        backgroundColor: resultColor.withValues(alpha: 0.2),
-        duration: const Duration(seconds: 3),
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: const Color(0xFF1E1E28),
+        elevation: 8,
+        margin: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+          side: BorderSide(color: statusColor.withValues(alpha: 0.8), width: 1.5),
+        ),
+        duration: const Duration(seconds: 4),
+        content: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: statusColor.withValues(alpha: 0.15),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(statusIcon, color: statusColor, size: 22),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    statusTitle,
+                    style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 14,
+                      color: statusColor,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    statusSubtitle,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: Colors.white70,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -275,34 +343,58 @@ class _KeyDetailScreenState extends State<KeyDetailScreen> {
                           ),
                           if (key.lastTestedStatus != 'untested') ...[
                             const SizedBox(height: 8),
-                            Row(
-                              children: [
-                                Icon(
-                                  key.lastTestedStatus == 'valid'
-                                      ? Icons.check_circle
-                                      : key.lastTestedStatus == 'invalid'
-                                          ? Icons.cancel
-                                          : Icons.help_outline,
-                                  size: 14,
-                                  color: key.lastTestedStatus == 'valid'
-                                      ? Colors.greenAccent
-                                      : key.lastTestedStatus == 'invalid'
-                                          ? Colors.redAccent
-                                          : Colors.orangeAccent,
-                                ),
-                                const SizedBox(width: 4),
-                                Text(
-                                  'Tested: ${key.lastTestedStatus.toUpperCase()}',
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    color: key.lastTestedStatus == 'valid'
-                                        ? Colors.greenAccent
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                              decoration: BoxDecoration(
+                                color: (key.lastTestedStatus == 'valid'
+                                        ? const Color(0xFF10B981)
                                         : key.lastTestedStatus == 'invalid'
-                                            ? Colors.redAccent
-                                            : Colors.orangeAccent,
-                                  ),
+                                            ? const Color(0xFFEF4444)
+                                            : const Color(0xFFF59E0B))
+                                    .withValues(alpha: 0.18),
+                                borderRadius: BorderRadius.circular(6),
+                                border: Border.all(
+                                  color: (key.lastTestedStatus == 'valid'
+                                          ? const Color(0xFF10B981)
+                                          : key.lastTestedStatus == 'invalid'
+                                              ? const Color(0xFFEF4444)
+                                              : const Color(0xFFF59E0B))
+                                      .withValues(alpha: 0.7),
+                                  width: 1,
                                 ),
-                              ],
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    key.lastTestedStatus == 'valid'
+                                        ? Icons.check_circle_rounded
+                                        : key.lastTestedStatus == 'invalid'
+                                            ? Icons.cancel_rounded
+                                            : Icons.help_outline_rounded,
+                                    size: 13,
+                                    color: key.lastTestedStatus == 'valid'
+                                        ? const Color(0xFF10B981)
+                                        : key.lastTestedStatus == 'invalid'
+                                            ? const Color(0xFFEF4444)
+                                            : const Color(0xFFF59E0B),
+                                  ),
+                                  const SizedBox(width: 5),
+                                  Text(
+                                    'TESTED: ${key.lastTestedStatus.toUpperCase()}',
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.bold,
+                                      letterSpacing: 0.5,
+                                      color: key.lastTestedStatus == 'valid'
+                                          ? const Color(0xFF10B981)
+                                          : key.lastTestedStatus == 'invalid'
+                                              ? const Color(0xFFEF4444)
+                                              : const Color(0xFFF59E0B),
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
                           ],
                         ],
@@ -331,65 +423,156 @@ class _KeyDetailScreenState extends State<KeyDetailScreen> {
             const SizedBox(height: 24),
 
             // Stored API Key Section
-            const Text(
-              'SECRET API KEY',
-              style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, letterSpacing: 1.2, color: Colors.grey),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Text(
+                  'SECRET API KEY',
+                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, letterSpacing: 1.2, color: Colors.grey),
+                ),
+                InkWell(
+                  borderRadius: BorderRadius.circular(6),
+                  onTap: () => setState(() => _isRevealed = !_isRevealed),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          _isRevealed ? Icons.visibility_off : Icons.visibility,
+                          size: 16,
+                          color: Colors.white70,
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          _isRevealed ? 'Hide Key' : 'Reveal Key',
+                          style: const TextStyle(fontSize: 12, color: Colors.white70, fontWeight: FontWeight.w500),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
             ),
             const SizedBox(height: 8),
-            Container(
+
+            // Key Showing Bar (extends downward when revealed)
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 200),
               width: double.infinity,
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
               decoration: BoxDecoration(
                 color: const Color(0xFF1E1E28),
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: Colors.white12),
+                border: Border.all(
+                  color: _isRevealed ? Colors.tealAccent.withValues(alpha: 0.4) : Colors.white12,
+                ),
               ),
-              child: Column(
+              child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  SelectableText(
-                    _isRevealed
-                        ? key.keyValue
-                        : ('•' * (key.keyValue.length > 28 ? 28 : key.keyValue.length)),
-                    style: TextStyle(
-                      fontFamily: 'monospace',
-                      fontSize: 16,
-                      letterSpacing: _isRevealed ? 0.5 : 2.0,
-                      color: _isRevealed ? Colors.greenAccent : Colors.white70,
+                  Expanded(
+                    child: SelectableText(
+                      _isRevealed
+                          ? key.keyValue
+                          : ('•' * (key.keyValue.length > 28 ? 28 : key.keyValue.length)),
+                      style: TextStyle(
+                        fontFamily: 'monospace',
+                        fontSize: 15,
+                        letterSpacing: _isRevealed ? 0.5 : 2.0,
+                        color: _isRevealed ? Colors.greenAccent : Colors.white70,
+                        height: 1.4,
+                      ),
                     ),
                   ),
-                  const SizedBox(height: 16),
-                  const Divider(color: Colors.white10),
-                  const SizedBox(height: 8),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    children: [
-                      TextButton.icon(
-                        icon: Icon(_isRevealed ? Icons.visibility_off : Icons.visibility),
-                        label: Text(_isRevealed ? 'Hide' : 'Reveal Key'),
-                        onPressed: () => setState(() => _isRevealed = !_isRevealed),
-                      ),
-                      const SizedBox(width: 8),
-                      OutlinedButton.icon(
-                        icon: _isTesting 
-                            ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2)) 
-                            : const Icon(Icons.science_outlined, size: 18),
-                        label: const Text('Test Key'),
-                        onPressed: _isTesting ? null : () => _testKey(key),
-                      ),
-                      const SizedBox(width: 8),
-                      ElevatedButton.icon(
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: Theme.of(context).colorScheme.primary,
-                        ),
-                        icon: const Icon(Icons.copy, size: 18),
-                        label: const Text('Copy Key'),
-                        onPressed: () => _copyToClipboard(key),
-                      ),
-                    ],
+                  const SizedBox(width: 8),
+                  IconButton(
+                    visualDensity: VisualDensity.compact,
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(),
+                    icon: Icon(
+                      _isRevealed ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+                      size: 20,
+                      color: _isRevealed ? Colors.tealAccent : Colors.white54,
+                    ),
+                    tooltip: _isRevealed ? 'Hide Key' : 'Reveal Key',
+                    onPressed: () => setState(() => _isRevealed = !_isRevealed),
                   ),
                 ],
               ),
+            ),
+            const SizedBox(height: 12),
+
+            // Fixed Action Bar (Copy Key, Test Key, Models) - permanently anchored
+            Row(
+              children: [
+                Expanded(
+                  flex: 4,
+                  child: ElevatedButton.icon(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.deepPurpleAccent,
+                      foregroundColor: Colors.white,
+                      elevation: 2,
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                    ),
+                    icon: const Icon(Icons.copy, size: 16, color: Colors.white),
+                    label: const FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        'Copy Key',
+                        style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13),
+                      ),
+                    ),
+                    onPressed: () => _copyToClipboard(key),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  flex: 3,
+                  child: OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: Colors.white,
+                      side: const BorderSide(color: Colors.white24),
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                    ),
+                    icon: _isTesting
+                        ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                        : const Icon(Icons.science_outlined, size: 16, color: Colors.white70),
+                    label: const FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        'Test Key',
+                        style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 13),
+                      ),
+                    ),
+                    onPressed: _isTesting ? null : () => _testKey(key),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  flex: 3,
+                  child: OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: Colors.tealAccent,
+                      side: BorderSide(color: Colors.tealAccent.withValues(alpha: 0.6)),
+                      backgroundColor: Colors.tealAccent.withValues(alpha: 0.08),
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                    ),
+                    icon: const Icon(Icons.auto_awesome, size: 16, color: Colors.tealAccent),
+                    label: const FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        'Models',
+                        style: TextStyle(color: Colors.tealAccent, fontWeight: FontWeight.w600, fontSize: 13),
+                      ),
+                    ),
+                    onPressed: () => AccessibleModelsDialog.show(context, apiKey: key),
+                  ),
+                ),
+              ],
             ),
             const SizedBox(height: 24),
 

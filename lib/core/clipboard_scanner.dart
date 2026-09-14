@@ -7,6 +7,8 @@ class ClipboardScanner {
   static final List<RegExp> _patterns = [
     RegExp(r'sk-[a-zA-Z0-9]{32,}'), // OpenAI, Stripe, etc.
     RegExp(r'AIza[0-9A-Za-z-_]{35}'), // Google
+    RegExp(r'nvapi-[a-zA-Z0-9_-]{32,}'), // NVIDIA NIM
+    RegExp(r'xai-[a-zA-Z0-9_-]{32,}'), // xAI (Grok)
     RegExp(r'(ghp|gho|ghu|ghs|ghr)_[a-zA-Z0-9]{36}'), // GitHub
     RegExp(r'(AKIA|A3T|AGPA|AIDA|AROA|AIPA|ANPA|ANVA|ASIA)[A-Z0-9]{16}'), // AWS
     // Generic long alphanumeric key (strict matching to avoid noise)
