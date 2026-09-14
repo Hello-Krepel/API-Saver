@@ -55,3 +55,4 @@ app.*.map.json
 **/*.p12
 playstore_share_package/
 *.zip
+legal_pages_export/
