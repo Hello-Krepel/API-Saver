@@ -68,7 +68,22 @@ The Application may request permissions strictly necessary for its advertised fe
 
 ---
 
-## 5. Intellectual Property Rights
+## 5. Subscriptions and In-App Purchases (Optional Future Features)
+
+### 5.1 Free Core Offering
+The core version of the Application is offered free of charge. We may, from time to time, introduce optional premium features, higher tier limits, or advanced integrations via subscription plans or one-time in-app purchases ("In-App Purchases").
+
+### 5.2 Billing via Google Play
+All purchases, subscriptions, and financial transactions are processed exclusively through Google Play In-App Billing. We do not collect, process, or store your credit card or financial billing details directly.
+
+### 5.3 Renewals and Cancellations
+- Subscriptions, if activated, automatically renew unless canceled at least 24 hours prior to the end of the active billing period.
+- You can manage, pause, or cancel your subscription at any time directly within your Google Play account settings under **Payments & subscriptions**.
+- Refunds are subject to the official refund policies established by Google Play.
+
+---
+
+## 6. Intellectual Property Rights
 
 1. The Application, including its source code, design, logos, icons, interface elements, and documentation, is protected by copyright, trademark, and other applicable intellectual property laws.
 2. You are granted a personal, non-exclusive, non-transferable, revocable license to download, install, and use the Application on compatible Android devices for your personal or internal business purposes in accordance with these Terms.
@@ -79,7 +94,7 @@ The Application may request permissions strictly necessary for its advertised fe
 
 ---
 
-## 6. Disclaimer of Warranties
+## 7. Disclaimer of Warranties
 
 TO THE MAXIMUM EXTENT PERMITTED BY APPLICABLE LAW, THE APPLICATION IS PROVIDED ON AN **"AS IS"** AND **"AS AVAILABLE"** BASIS, WITHOUT WARRANTIES OF ANY KIND, WHETHER EXPRESS, IMPLIED, STATUTORY, OR OTHERWISE.
 
@@ -90,7 +105,7 @@ WITHOUT LIMITING THE FOREGOING, WE SPECIFICALLY DISCLAIM:
 
 ---
 
-## 7. Limitation of Liability
+## 8. Limitation of Liability
 
 TO THE FULLEST EXTENT PERMITTED BY LAW, IN NO EVENT SHALL THE DEVELOPERS, AUTHORS, OR CONTRIBUTORS OF D'S API SAVER BE LIABLE FOR ANY INDIRECT, INCIDENTAL, SPECIAL, CONSEQUENTIAL, EXEMPLARY, OR PUNITIVE DAMAGES, INCLUDING BUT NOT LIMITED TO:
 - LOSS OF PROFITS, DATA, USE, GOODWILL, OR OTHER INTANGIBLE LOSSES;
@@ -103,19 +118,19 @@ OUR TOTAL AGGREGATE LIABILITY ARISING OUT OF OR RELATING TO THESE TERMS OR THE U
 
 ---
 
-## 8. Data Deletion and Termination
+## 9. Data Deletion and Termination
 
 You may terminate this Agreement at any time by uninstalling and deleting the Application from your device. Upon uninstallation, all locally stored application caches and vaults stored within private application sandboxes are removed in accordance with Android operating system standards. You should export and safely store any necessary backups prior to uninstallation.
 
 ---
 
-## 9. Modifications to Terms
+## 10. Modifications to Terms
 
 We reserve the right to update, modify, or replace these Terms from time to time. Any changes will be indicated by updating the "Last Updated" date at the top of this document. Continued use of the Application after any such changes constitutes your acceptance of the new Terms.
 
 ---
 
-## 10. Contact Information
+## 11. Contact Information
 
 If you have any questions, suggestions, or concerns regarding these Terms and Conditions, please contact:
 
