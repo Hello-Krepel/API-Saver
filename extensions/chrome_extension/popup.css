@@ -144,8 +144,13 @@ body {
   transition: opacity 0.2s ease;
 }
 
+/* Universal Hidden Utility */
+.hidden {
+  display: none !important;
+}
+
 .toast.hidden {
-  display: none;
+  display: none !important;
 }
 
 /* Views */
@@ -157,7 +162,11 @@ body {
 }
 
 .view.hidden {
-  display: none;
+  display: none !important;
+}
+
+.modal-overlay.hidden {
+  display: none !important;
 }
 
 /* Search Bar */
@@ -503,3 +512,235 @@ body {
   color: #00E5FF;
   background: rgba(0, 229, 255, 0.08);
 }
+
+.pin-input {
+  font-family: monospace;
+  font-size: 19px !important;
+  font-weight: 700;
+  letter-spacing: 4px;
+  text-align: center;
+  color: #00F5D4 !important;
+  transition: font-size 0.15s ease, letter-spacing 0.15s ease;
+}
+
+.pin-input.is-long-token {
+  font-size: 13px !important;
+  letter-spacing: 0.5px;
+  font-weight: 600;
+  padding: 8px 10px;
+}
+
+.host-port-row {
+  display: flex;
+  gap: 8px;
+}
+
+.host-group {
+  flex: 2;
+}
+
+.port-group {
+  flex: 1;
+}
+
+.cloud-badge {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: rgba(0, 245, 212, 0.08);
+  border: 1px solid rgba(0, 245, 212, 0.2);
+  border-radius: 6px;
+  padding: 6px 10px;
+  font-size: 11px;
+  color: #00F5D4;
+  margin-top: 4px;
+}
+
+.cloud-dot {
+  width: 6px;
+  height: 6px;
+  background: #00F5D4;
+  border-radius: 50%;
+  box-shadow: 0 0 6px #00F5D4;
+}
+
+.advanced-settings {
+  margin-top: 14px;
+  font-size: 11px;
+  color: #8E8EA0;
+  text-align: left;
+}
+
+.advanced-settings summary {
+  cursor: pointer;
+  user-select: none;
+  padding: 4px 0;
+}
+
+/* Search and Header Actions */
+.search-and-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.search-and-actions .search-bar {
+  flex: 1;
+}
+
+.btn-primary-compact {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: linear-gradient(135deg, #00F5D4, #7C4DFF);
+  color: #0d1117;
+  border: none;
+  border-radius: 8px;
+  padding: 8px 12px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.15s ease;
+  box-shadow: 0 2px 8px rgba(0, 245, 212, 0.25);
+}
+
+.btn-primary-compact:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(0, 245, 212, 0.35);
+}
+
+/* Suggested for this Site Section */
+.suggested-section {
+  margin-top: 10px;
+  margin-bottom: 8px;
+  background: rgba(124, 77, 255, 0.08);
+  border: 1px solid rgba(124, 77, 255, 0.3);
+  border-radius: 10px;
+  padding: 8px;
+}
+
+.suggested-header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #B388FF;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-bottom: 6px;
+  padding: 0 4px;
+}
+
+.sparkle-icon {
+  font-size: 13px;
+}
+
+.suggested-list .key-card {
+  border-color: rgba(124, 77, 255, 0.4);
+  background: #181d28;
+}
+
+.section-sub-header {
+  font-size: 11px;
+  font-weight: 600;
+  color: #8E8EA0;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin: 10px 4px 4px 4px;
+}
+
+/* Add Key Modal */
+.modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.75);
+  backdrop-filter: blur(4px);
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.modal-card {
+  background: #161B22;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 12px;
+  width: 100%;
+  max-width: 360px;
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.6);
+  overflow: hidden;
+  animation: modalFadeIn 0.2s ease-out;
+}
+
+@keyframes modalFadeIn {
+  from { opacity: 0; transform: scale(0.95); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.modal-header h4 {
+  margin: 0;
+  font-size: 13px;
+  color: #FFFFFF;
+  font-weight: 600;
+}
+
+.modal-body {
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.modal-body .input-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.modal-body label {
+  font-size: 11px;
+  color: #8E8EA0;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+
+.modal-body input,
+.modal-body select {
+  background: #0D1117;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 6px;
+  padding: 7px 10px;
+  font-size: 12px;
+  color: #FFFFFF;
+  outline: none;
+}
+
+.modal-body input:focus,
+.modal-body select:focus {
+  border-color: #7C4DFF;
+}
+
+.modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 10px 16px 14px 16px;
+}
+
+

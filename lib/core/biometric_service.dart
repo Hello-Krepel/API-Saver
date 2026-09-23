@@ -12,22 +12,38 @@ class BiometricService {
     return vaultId == 'default' ? 'ds_api_saver_bio_token' : 'ds_api_saver_bio_token_$vaultId';
   }
 
-  /// Checks whether the device hardware supports biometrics and has enrolled credentials.
+  /// Checks whether the device hardware supports biometrics or device credentials.
   Future<bool> isBiometricsSupported() async {
     try {
       final isSupported = await _auth.isDeviceSupported();
       final canCheck = await _auth.canCheckBiometrics;
-      return isSupported && canCheck;
+      return isSupported || canCheck;
     } catch (_) {
       return false;
     }
   }
 
-  /// Prompts the user with the native biometric authentication dialog.
-  Future<bool> authenticate({String reason = 'Scan your fingerprint or face to unlock D\'s API Saver'}) async {
+  /// Checks if hardware biometrics (fingerprint/face/iris) are enrolled on the device.
+  Future<bool> hasHardwareBiometrics() async {
     try {
+      final canCheck = await _auth.canCheckBiometrics;
+      if (!canCheck) return false;
+      final available = await _auth.getAvailableBiometrics();
+      return available.isNotEmpty;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Prompts the user with the native biometric / device security authentication dialog.
+  Future<bool> authenticate({String? reason}) async {
+    try {
+      final hasBio = await hasHardwareBiometrics();
+      final defaultReason = hasBio
+          ? 'Scan your fingerprint or face to unlock D\'s API Saver'
+          : 'Authenticate with device lock (PIN / Pattern / Password) to unlock D\'s API Saver';
       return await _auth.authenticate(
-        localizedReason: reason,
+        localizedReason: reason ?? defaultReason,
         options: const AuthenticationOptions(
           biometricOnly: false,
           stickyAuth: true,

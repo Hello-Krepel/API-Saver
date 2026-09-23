@@ -1,17 +1,30 @@
 {
   "manifest_version": 3,
   "name": "D's API Saver Companion",
-  "version": "1.0.0",
-  "description": "Securely auto-fill and copy AI API keys directly from your offline D's API Saver vault.",
+  "version": "1.2.0",
+  "description": "Securely auto-fill, copy, and save API keys to your local D's API Saver vault.",
   "permissions": [
     "storage",
     "activeTab",
     "scripting",
-    "clipboardWrite"
+    "clipboardWrite",
+    "notifications"
   ],
   "host_permissions": [
-    "http://127.0.0.1:41233/*",
-    "http://localhost:41233/*"
+    "http://127.0.0.1/*",
+    "http://localhost/*",
+    "http://*/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["content.js"],
+      "css": ["content.css"],
+      "run_at": "document_idle"
+    }
   ],
   "action": {
     "default_popup": "popup.html",

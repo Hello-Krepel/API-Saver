@@ -15,30 +15,38 @@ class BiometricsDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final hasBio = vaultProvider.hasHardwareBiometrics;
+    final title = hasBio ? 'Biometric Security' : 'Device Security Unlock';
+    final icon = hasBio ? Icons.fingerprint : Icons.security;
+    final description = hasBio
+        ? 'Use your fingerprint or face recognition to unlock your vault quickly without typing your master password.'
+        : 'Use your device security credentials (PIN, Pattern, or Password) to unlock your vault quickly.';
+    final switchTitle = hasBio ? 'Biometric Unlock' : 'Device Security Unlock';
+
     return StatefulBuilder(
       builder: (ctx, setDialogState) {
         final isEnabled = vaultProvider.isBiometricsEnabled;
         return AlertDialog(
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-          title: const Row(
+          title: Row(
             children: [
-              Icon(Icons.fingerprint, color: Colors.tealAccent),
-              SizedBox(width: 8),
-              Text('Biometric Security'),
+              Icon(icon, color: Colors.tealAccent),
+              const SizedBox(width: 8),
+              Text(title),
             ],
           ),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                'Use your fingerprint or face recognition to unlock your vault quickly without typing your master password.',
-                style: TextStyle(fontSize: 14, color: Colors.white70),
+              Text(
+                description,
+                style: const TextStyle(fontSize: 14, color: Colors.white70),
               ),
               const SizedBox(height: 16),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
-                title: const Text('Biometric Unlock'),
+                title: Text(switchTitle),
                 subtitle: Text(
                   isEnabled ? 'Currently enabled' : 'Currently disabled',
                   style: TextStyle(
@@ -56,8 +64,8 @@ class BiometricsDialog extends StatelessWidget {
                       SnackBar(
                         content: Text(
                           val
-                              ? (success ? 'Biometric unlock enabled!' : 'Failed to enable biometrics.')
-                              : 'Biometric unlock disabled.',
+                              ? (success ? '$switchTitle enabled!' : 'Failed to enable.')
+                              : '$switchTitle disabled.',
                         ),
                         duration: const Duration(seconds: 2),
                       ),

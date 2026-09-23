@@ -34,6 +34,9 @@ class VaultProvider with ChangeNotifier {
   bool _isBiometricsSupported = false;
   bool get isBiometricsSupported => _isBiometricsSupported;
 
+  bool _hasHardwareBiometrics = false;
+  bool get hasHardwareBiometrics => _hasHardwareBiometrics;
+
   bool _isBiometricsEnabled = false;
   bool get isBiometricsEnabled => _isBiometricsEnabled;
 
@@ -46,13 +49,41 @@ class VaultProvider with ChangeNotifier {
   String? _errorMessage;
   String? get errorMessage => _errorMessage;
 
+  int _failedAttempts = 0;
+  int get failedAttempts => _failedAttempts;
+
+  int _lockoutUntilEpoch = 0;
+  int get lockoutUntilEpoch => _lockoutUntilEpoch;
+
+  bool _wasWipedDueToLockout = false;
+  bool get wasWipedDueToLockout => _wasWipedDueToLockout;
+
+  void clearWipedDueToLockoutFlag() {
+    _wasWipedDueToLockout = false;
+    notifyListeners();
+  }
+
+  int get remainingLockoutSeconds {
+    final now = DateTime.now().millisecondsSinceEpoch;
+    if (_lockoutUntilEpoch <= now) return 0;
+    return ((_lockoutUntilEpoch - now) / 1000).ceil();
+  }
+
+  bool get isLockedOut => remainingLockoutSeconds > 0;
+
   Future<void> _checkExistingVault() async {
     final prefs = await SharedPreferences.getInstance();
     _activeVaultId = prefs.getString('active_vault_id') ?? 'default';
 
     _hasVault = await _storageService.hasVault(_activeVaultId);
     _isBiometricsSupported = await _biometricService.isBiometricsSupported();
-    _isBiometricsEnabled = await _biometricService.isBiometricsEnabled(_activeVaultId);
+    _hasHardwareBiometrics = await _biometricService.hasHardwareBiometrics();
+    _isBiometricsEnabled =
+        await _biometricService.isBiometricsEnabled(_activeVaultId);
+
+    _failedAttempts = prefs.getInt('failed_attempts_$_activeVaultId') ?? 0;
+    _lockoutUntilEpoch = prefs.getInt('lockout_until_$_activeVaultId') ?? 0;
+
     _isInitialized = true;
     notifyListeners();
   }
@@ -67,7 +98,14 @@ class VaultProvider with ChangeNotifier {
     await prefs.setString('active_vault_id', vaultId);
 
     _hasVault = await _storageService.hasVault(_activeVaultId);
-    _isBiometricsEnabled = await _biometricService.isBiometricsEnabled(_activeVaultId);
+    _hasHardwareBiometrics = await _biometricService.hasHardwareBiometrics();
+    _isBiometricsEnabled =
+        await _biometricService.isBiometricsEnabled(_activeVaultId);
+
+    _failedAttempts = prefs.getInt('failed_attempts_$_activeVaultId') ?? 0;
+    _lockoutUntilEpoch = prefs.getInt('lockout_until_$_activeVaultId') ?? 0;
+    _errorMessage = null;
+
     _isInitialized = true;
     notifyListeners();
   }
@@ -77,15 +115,24 @@ class VaultProvider with ChangeNotifier {
     try {
       final keyData = await _securityService.deriveKey(password);
       _secretKey = keyData['key'] as SecretKey;
-      await _storageService.saveSalt(keyData['salt'] as List<int>, _activeVaultId);
-      
+      await _storageService.saveSalt(
+          keyData['salt'] as List<int>, _activeVaultId);
+
       _vault = Vault();
       await _storageService.saveVault(_vault!, _secretKey!, _activeVaultId);
-      
+
       _cachedPassword = password;
       _hasVault = true;
       _isUnlocked = true;
       _errorMessage = null;
+      _failedAttempts = 0;
+      _lockoutUntilEpoch = 0;
+      _wasWipedDueToLockout = false;
+
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove('failed_attempts_$_activeVaultId');
+      await prefs.remove('lockout_until_$_activeVaultId');
+
       WidgetService().updateWidget(vault: _vault, isUnlocked: true);
       notifyListeners();
       return true;
@@ -98,6 +145,13 @@ class VaultProvider with ChangeNotifier {
 
   /// Unlock an existing vault with the master password.
   Future<bool> unlockVault(String password) async {
+    if (isLockedOut) {
+      _errorMessage =
+          "Temporarily locked. Please wait $remainingLockoutSeconds seconds.";
+      notifyListeners();
+      return false;
+    }
+
     try {
       final salt = await _storageService.loadSalt(_activeVaultId);
       if (salt == null) throw Exception("No vault setup found.");
@@ -109,12 +163,55 @@ class VaultProvider with ChangeNotifier {
       _cachedPassword = password;
       _isUnlocked = true;
       _errorMessage = null;
+      _failedAttempts = 0;
+      _lockoutUntilEpoch = 0;
+
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove('failed_attempts_$_activeVaultId');
+      await prefs.remove('lockout_until_$_activeVaultId');
+
       WidgetService().updateWidget(vault: _vault, isUnlocked: true);
       notifyListeners();
       return true;
     } catch (e) {
-      _errorMessage = "Invalid master password or corrupted vault.";
       _isUnlocked = false;
+      _failedAttempts++;
+
+      final prefs = await SharedPreferences.getInstance();
+
+      if (_failedAttempts < 3) {
+        final remaining = 3 - _failedAttempts;
+        _errorMessage =
+            "Incorrect master password. Please try again. ($remaining attempt${remaining == 1 ? "" : "s"} before temporary lockout)";
+        await prefs.setInt('failed_attempts_$_activeVaultId', _failedAttempts);
+      } else if (_failedAttempts == 3) {
+        _lockoutUntilEpoch = DateTime.now()
+            .add(const Duration(seconds: 30))
+            .millisecondsSinceEpoch;
+        _errorMessage =
+            "Too many failed attempts. Locked for 30 seconds before attempt 4.";
+        await prefs.setInt('failed_attempts_$_activeVaultId', _failedAttempts);
+        await prefs.setInt('lockout_until_$_activeVaultId', _lockoutUntilEpoch);
+      } else if (_failedAttempts == 4) {
+        _lockoutUntilEpoch = DateTime.now()
+            .add(const Duration(seconds: 60))
+            .millisecondsSinceEpoch;
+        _errorMessage =
+            "Too many failed attempts. Locked for 1 minute before final attempt.";
+        await prefs.setInt('failed_attempts_$_activeVaultId', _failedAttempts);
+        await prefs.setInt('lockout_until_$_activeVaultId', _lockoutUntilEpoch);
+      } else {
+        // 5 or more failed attempts: Wipe vault permanently
+        await wipeVault();
+        _failedAttempts = 0;
+        _lockoutUntilEpoch = 0;
+        _wasWipedDueToLockout = true;
+        await prefs.remove('failed_attempts_$_activeVaultId');
+        await prefs.remove('lockout_until_$_activeVaultId');
+        _errorMessage =
+            "Vault Permanently Locked: Too many failed master password attempts. For your security, this vault has been wiped. You can now set up a new master password.";
+      }
+
       notifyListeners();
       return false;
     }
@@ -127,7 +224,8 @@ class VaultProvider with ChangeNotifier {
     final authenticated = await _biometricService.authenticate();
     if (!authenticated) return false;
 
-    final savedPassword = await _biometricService.getSavedPassword(_activeVaultId);
+    final savedPassword =
+        await _biometricService.getSavedPassword(_activeVaultId);
     if (savedPassword == null) {
       _isBiometricsEnabled = false;
       notifyListeners();
@@ -142,7 +240,8 @@ class VaultProvider with ChangeNotifier {
     final effectivePassword = password ?? _cachedPassword;
     if (enable) {
       if (effectivePassword == null) return false;
-      await _biometricService.enableBiometrics(effectivePassword, _activeVaultId);
+      await _biometricService.enableBiometrics(
+          effectivePassword, _activeVaultId);
       _isBiometricsEnabled = true;
     } else {
       await _biometricService.disableBiometrics(_activeVaultId);
@@ -174,8 +273,33 @@ class VaultProvider with ChangeNotifier {
   }
 
   /// Add a new API key to the vault and save.
+  /// Deduplicates by key ID or identical secret + name + service to prevent duplicate keys.
   Future<void> addKey(ApiKey key) async {
     if (_vault == null || _secretKey == null) return;
+
+    // 1. Check if a key with the exact same ID already exists
+    final idIndex = _vault!.keys.indexWhere((k) => k.id == key.id);
+    if (idIndex != -1) {
+      _vault!.keys[idIndex] = key;
+      await _save();
+      return;
+    }
+
+    // 2. Check if an identical key exists (same secret, name, and service)
+    final duplicateIndex = _vault!.keys.indexWhere((k) =>
+        k.keyValue == key.keyValue &&
+        k.name.trim().toLowerCase() == key.name.trim().toLowerCase() &&
+        k.service.trim().toLowerCase() == key.service.trim().toLowerCase());
+    if (duplicateIndex != -1) {
+      final existing = _vault!.keys[duplicateIndex];
+      existing.environment = key.environment;
+      for (final log in key.usageHistory) {
+        existing.addUsageLog(log);
+      }
+      await _save();
+      return;
+    }
+
     _vault!.keys.add(key);
     await _save();
   }
@@ -246,16 +370,22 @@ class VaultProvider with ChangeNotifier {
   /// Imports an encrypted vault bundle.
   /// If [merge] is true, keys will be merged with current keys.
   /// If [merge] is false, the current vault is replaced.
-  Future<int> importVault(String bundleJson, String exportPassword, {bool merge = true}) async {
-    if (_vault == null || _secretKey == null) throw Exception('Vault is not unlocked.');
+  Future<int> importVault(String bundleJson, String exportPassword,
+      {bool merge = true}) async {
+    if (_vault == null || _secretKey == null)
+      throw Exception('Vault is not unlocked.');
 
-    final decryptedJson = await _securityService.decryptExportBundle(bundleJson, exportPassword);
+    final decryptedJson =
+        await _securityService.decryptExportBundle(bundleJson, exportPassword);
     final importedVault = Vault.fromJson(jsonDecode(decryptedJson));
 
     int count = 0;
     if (merge) {
       for (final importedKey in importedVault.keys) {
-        final existingIndex = _vault!.keys.indexWhere((k) => k.id == importedKey.id || (k.name == importedKey.name && k.service == importedKey.service));
+        // Only the stable ID identifies an existing record. Matching by name
+        // and provider can silently replace a different secret.
+        final existingIndex =
+            _vault!.keys.indexWhere((k) => k.id == importedKey.id);
         if (existingIndex != -1) {
           _vault!.keys[existingIndex] = importedKey;
         } else {
@@ -280,9 +410,15 @@ class VaultProvider with ChangeNotifier {
 
   Future<void> _save() async {
     if (_vault != null && _secretKey != null) {
-      await _storageService.saveVault(_vault!, _secretKey!, _activeVaultId);
-      WidgetService().updateWidget(vault: _vault, isUnlocked: _isUnlocked);
-      notifyListeners();
+      try {
+        await _storageService.saveVault(_vault!, _secretKey!, _activeVaultId);
+        WidgetService().updateWidget(vault: _vault, isUnlocked: _isUnlocked);
+      } catch (e) {
+        debugPrint("Error saving vault: $e");
+        _errorMessage = "Failed to save vault: $e";
+      } finally {
+        notifyListeners();
+      }
     }
   }
 }

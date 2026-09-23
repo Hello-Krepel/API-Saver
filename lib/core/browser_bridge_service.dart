@@ -9,14 +9,18 @@ import '../models/usage_log.dart';
 
 typedef VaultKeysFetcher = List<ApiKey>? Function();
 typedef KeyUpdater = Future<void> Function(ApiKey key);
+typedef KeyAdder = Future<void> Function(ApiKey key);
 
 const int _kBridgePort = 41233;
 
-/// Headers added to every response for CORS + security.
+/// Headers added to every HTTP response for CORS, Chrome Private Network Access, and security.
 Map<String, String> get _corsHeaders => {
       'Access-Control-Allow-Origin': '*',
-      'Access-Control-Allow-Methods': 'GET, OPTIONS',
-      'Access-Control-Allow-Headers': 'Authorization, Content-Type',
+      'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+      'Access-Control-Allow-Headers':
+          'Authorization, Content-Type, Access-Control-Request-Private-Network',
+      'Access-Control-Allow-Private-Network': 'true',
+      'Access-Control-Max-Age': '86400',
       'X-Content-Type-Options': 'nosniff',
     };
 
@@ -32,20 +36,35 @@ Response _jsonResponse(Object body, {int status = 200}) => Response(
 class BrowserBridgeService {
   HttpServer? _server;
   String _pairingToken = '';
+  String _pairingPin = '';
   bool _isVaultUnlocked = false;
   VaultKeysFetcher? _keysFetcher;
   KeyUpdater? _keyUpdater;
+  KeyAdder? _keyAdder;
+
+  // In-flight & recent request deduplication caches (TTL: 60 seconds)
+  final Map<String, ApiKey> _processedRequestIds = {};
+  final Map<String, ApiKey> _recentAddedKeys = {};
+  final Map<String, DateTime> _cacheTimestamps = {};
 
   bool get isRunning => _server != null;
+  bool get isCloudConnected => false;
+  int get port => _kBridgePort;
+  String get pairingToken => _pairingToken;
+  String get pairingPin => _pairingPin;
 
   void configure({
     required String pairingToken,
+    String? pairingPin,
     required VaultKeysFetcher keysFetcher,
     required KeyUpdater keyUpdater,
+    KeyAdder? keyAdder,
   }) {
     _pairingToken = pairingToken;
+    if (pairingPin != null) _pairingPin = pairingPin;
     _keysFetcher = keysFetcher;
     _keyUpdater = keyUpdater;
+    if (keyAdder != null) _keyAdder = keyAdder;
   }
 
   void setVaultUnlocked(bool unlocked) {
@@ -53,46 +72,72 @@ class BrowserBridgeService {
   }
 
   Future<void> start() async {
+    // The public MQTT relay was removed: its public topics exposed pairing
+    // credentials and API key payloads to other broker clients.
     if (_server != null) return;
     try {
       final router = Router();
 
-      // Handle CORS preflight
-      router.options('/<ignored|.*>', (Request req) => Response.ok(
-            null,
-            headers: _corsHeaders,
-          ));
-
       router.get('/status', _handleStatus);
       router.get('/keys', _handleListKeys);
       router.get('/keys/<id>', _handleGetKey);
+      router.post('/keys', _handleAddKey);
 
       final pipeline = const Pipeline()
+          .addMiddleware(_corsMiddleware)
           .addMiddleware(_authMiddleware)
           .addHandler(router.call);
 
-      _server = await shelf_io.serve(pipeline, InternetAddress.loopbackIPv4, _kBridgePort);
-      debugPrint('[BrowserBridge] Listening on port $_kBridgePort');
+      _server = await shelf_io.serve(
+          pipeline, InternetAddress.anyIPv4, _kBridgePort);
+      debugPrint(
+          '[BrowserBridge] Local HTTP server listening on 0.0.0.0:$_kBridgePort');
     } catch (e) {
-      debugPrint('[BrowserBridge] Failed to start: $e');
+      debugPrint('[BrowserBridge] Local HTTP server failed to start: $e');
     }
   }
 
   Future<void> stop() async {
+    // Stop local server
     await _server?.close(force: true);
     _server = null;
-    debugPrint('[BrowserBridge] Server stopped.');
+
+    debugPrint('[BrowserBridge] Service stopped.');
   }
 
-  /// Middleware to validate the Bearer token on every request (except OPTIONS).
+  // --- Local HTTP Middleware & Handlers ---
+
+  Middleware get _corsMiddleware => (Handler inner) {
+        return (Request request) async {
+          if (request.method == 'OPTIONS') {
+            return Response.ok(null, headers: _corsHeaders);
+          }
+          final response = await inner(request);
+          return response.change(headers: _corsHeaders);
+        };
+      };
+
   Middleware get _authMiddleware => (Handler inner) {
         return (Request request) {
-          // Allow CORS preflight
           if (request.method == 'OPTIONS') return inner(request);
 
-          final auth = request.headers['authorization'] ?? '';
-          if (!auth.startsWith('Bearer ') ||
-              auth.substring(7) != _pairingToken) {
+          final auth = (request.headers['authorization'] ?? '').trim();
+          String token = '';
+          if (auth.toLowerCase().startsWith('bearer ')) {
+            token = auth.substring(7).replaceAll(RegExp(r'\s+'), '');
+          } else {
+            token = auth.replaceAll(RegExp(r'\s+'), '');
+          }
+
+          final expectedToken = _pairingToken.replaceAll(RegExp(r'\s+'), '');
+          final expectedPin = _pairingPin.replaceAll(RegExp(r'\s+'), '');
+
+          final matchesToken = expectedToken.isNotEmpty &&
+              token.toLowerCase() == expectedToken.toLowerCase();
+          final matchesPin =
+              expectedPin.isNotEmpty && token == expectedPin;
+
+          if (!matchesToken && !matchesPin) {
             return _jsonResponse({'error': 'Unauthorized'}, status: 401);
           }
           return inner(request);
@@ -103,6 +148,7 @@ class BrowserBridgeService {
     return _jsonResponse({
       'status': _isVaultUnlocked ? 'unlocked' : 'locked',
       'port': _kBridgePort,
+      'cloudConnected': false,
     });
   }
 
@@ -111,15 +157,17 @@ class BrowserBridgeService {
       return _jsonResponse({'error': 'Vault is locked'}, status: 403);
     }
     final keys = _keysFetcher?.call() ?? [];
-    final masked = keys.map((k) => {
-          'id': k.id,
-          'name': k.name,
-          'service': k.service,
-          'environment': k.environment,
-          'preview': k.keyValue.length > 8
-              ? '${k.keyValue.substring(0, 4)}••••${k.keyValue.substring(k.keyValue.length - 4)}'
-              : '••••••••',
-        }).toList();
+    final masked = keys
+        .map((k) => {
+              'id': k.id,
+              'name': k.name,
+              'service': k.service,
+              'environment': k.environment,
+              'preview': k.keyValue.length > 8
+                  ? '${k.keyValue.substring(0, 4)}••••${k.keyValue.substring(k.keyValue.length - 4)}'
+                  : '••••••••',
+            })
+        .toList();
     return _jsonResponse(masked);
   }
 
@@ -130,10 +178,9 @@ class BrowserBridgeService {
     final keys = _keysFetcher?.call() ?? [];
     try {
       final key = keys.firstWhere((k) => k.id == id);
-      // Log the browser access
       key.addUsageLog(UsageLog(
         timestamp: DateTime.now(),
-        action: 'accessed via browser extension',
+        action: 'accessed via companion extension (local bridge)',
       ));
       await _keyUpdater?.call(key);
       return _jsonResponse({
@@ -145,6 +192,118 @@ class BrowserBridgeService {
       });
     } catch (_) {
       return _jsonResponse({'error': 'Key not found'}, status: 404);
+    }
+  }
+
+  void _cleanupExpiredDeduplication() {
+    final now = DateTime.now();
+    final expiredKeys = <String>[];
+    _cacheTimestamps.forEach((key, time) {
+      if (now.difference(time).inSeconds > 60) {
+        expiredKeys.add(key);
+      }
+    });
+    for (final key in expiredKeys) {
+      _cacheTimestamps.remove(key);
+      _processedRequestIds.remove(key);
+      _recentAddedKeys.remove(key);
+    }
+  }
+
+  Future<ApiKey> _processAddKey({
+    required Map<String, dynamic> keyMap,
+    required String source,
+    String? reqId,
+  }) async {
+    _cleanupExpiredDeduplication();
+
+    final name = keyMap['name']?.toString().trim() ?? '';
+    final keyValue = keyMap['keyValue']?.toString().trim() ?? '';
+    final service = keyMap['service']?.toString().trim() ?? 'Other';
+    final environment = keyMap['environment']?.toString().trim() ?? 'prod';
+    final clientKeyId = keyMap['id']?.toString().trim() ?? '';
+
+    if (name.isEmpty || keyValue.isEmpty) {
+      throw ArgumentError('Name and keyValue are required');
+    }
+
+    // 1. Check if request ID was already processed
+    if (reqId != null &&
+        reqId.isNotEmpty &&
+        _processedRequestIds.containsKey(reqId)) {
+      debugPrint('[BrowserBridge] Deduplicating add key by reqId: $reqId');
+      return _processedRequestIds[reqId]!;
+    }
+
+    // 2. Check if identical key was recently added (by client key ID or signature)
+    final signature =
+        '${service.toLowerCase()}::${name.toLowerCase()}::$keyValue';
+    if (clientKeyId.isNotEmpty && _recentAddedKeys.containsKey(clientKeyId)) {
+      debugPrint(
+          '[BrowserBridge] Deduplicating add key by clientKeyId: $clientKeyId');
+      return _recentAddedKeys[clientKeyId]!;
+    }
+    if (_recentAddedKeys.containsKey(signature)) {
+      debugPrint(
+          '[BrowserBridge] Deduplicating add key by signature: $signature');
+      return _recentAddedKeys[signature]!;
+    }
+
+    final newKey = ApiKey(
+      id: clientKeyId.isNotEmpty
+          ? clientKeyId
+          : 'key_${DateTime.now().millisecondsSinceEpoch}',
+      name: name,
+      keyValue: keyValue,
+      service: service,
+      environment: environment,
+      created: DateTime.now(),
+    );
+
+    newKey.addUsageLog(UsageLog(
+      timestamp: DateTime.now(),
+      action: 'created via companion extension ($source)',
+    ));
+
+    await _keyAdder?.call(newKey);
+
+    final now = DateTime.now();
+    if (reqId != null && reqId.isNotEmpty) {
+      _processedRequestIds[reqId] = newKey;
+      _cacheTimestamps[reqId] = now;
+    }
+    if (clientKeyId.isNotEmpty) {
+      _recentAddedKeys[clientKeyId] = newKey;
+      _cacheTimestamps[clientKeyId] = now;
+    }
+    _recentAddedKeys[signature] = newKey;
+    _cacheTimestamps[signature] = now;
+
+    return newKey;
+  }
+
+  Future<Response> _handleAddKey(Request request) async {
+    if (!_isVaultUnlocked) {
+      return _jsonResponse({'error': 'Vault is locked'}, status: 403);
+    }
+    try {
+      final body = await request.readAsString();
+      final keyMap = jsonDecode(body) as Map<String, dynamic>;
+      final newKey = await _processAddKey(
+        keyMap: keyMap,
+        source: 'local bridge',
+      );
+      return _jsonResponse({
+        'status': 201,
+        'success': true,
+        'key': {
+          'id': newKey.id,
+          'name': newKey.name,
+          'service': newKey.service,
+        },
+      }, status: 201);
+    } catch (e) {
+      return _jsonResponse({'error': e.toString()}, status: 400);
     }
   }
 }

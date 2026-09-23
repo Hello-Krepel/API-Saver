@@ -121,7 +121,10 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
               Navigator.of(ctx).pop();
               showDialog(
                 context: context,
-                builder: (_) => AddKeyDialog(initialKeyValue: key),
+                builder: (_) => AddKeyDialog(
+                  initialKeyValue: key,
+                  initialFolderId: _selectedFolderId,
+                ),
               );
             },
             child: const Text('Add Key'),
@@ -134,7 +137,10 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
   void _handleSharedText(String text) {
     showDialog(
       context: context,
-      builder: (ctx) => AddKeyDialog(initialKeyValue: text),
+      builder: (ctx) => AddKeyDialog(
+        initialKeyValue: text,
+        initialFolderId: _selectedFolderId,
+      ),
     );
   }
 
@@ -258,11 +264,49 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
     );
   }
 
-  void _addKey() {
-    showDialog(
+  void _addKey() async {
+    final result = await showDialog<ApiKey>(
       context: context,
-      builder: (context) => const AddKeyDialog(),
+      builder: (context) => AddKeyDialog(
+        initialFolderId: _selectedFolderId,
+      ),
     );
+
+    if (result != null && mounted) {
+      final matchesSearch = _searchQuery.isEmpty ||
+          result.name.toLowerCase().contains(_searchQuery.toLowerCase()) ||
+          result.service.toLowerCase().contains(_searchQuery.toLowerCase()) ||
+          result.environment.toLowerCase().contains(_searchQuery.toLowerCase()) ||
+          result.notes.toLowerCase().contains(_searchQuery.toLowerCase());
+      final matchesFavorites = !_filterFavoritesOnly || result.isFavorite;
+      final matchesExpiry = !_filterExpiringOnly || result.isExpired || result.isExpiringSoon;
+      final matchesFolder = _selectedFolderId == null || result.folderId == _selectedFolderId;
+      final matchesTag = _selectedTag == null || result.tags.contains(_selectedTag);
+
+      if (!matchesSearch || !matchesFavorites || !matchesExpiry || !matchesFolder || !matchesTag) {
+        setState(() {
+          _searchController.clear();
+          _searchQuery = '';
+          _filterFavoritesOnly = false;
+          _filterExpiringOnly = false;
+          _selectedTag = null;
+          if (result.folderId != null) {
+            _selectedFolderId = result.folderId;
+          } else {
+            _selectedFolderId = null;
+          }
+        });
+      }
+
+      ScaffoldMessenger.of(context).hideCurrentSnackBar();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('API Key "${result.name}" saved successfully!'),
+          duration: const Duration(seconds: 2),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
   }
 
   void _copyToClipboard(ApiKey key) async {
@@ -489,9 +533,47 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
                 )
               : filteredKeys.isEmpty
                   ? Center(
-                      child: Text(
-                        'No keys match "$_searchQuery"',
-                        style: const TextStyle(color: Colors.grey, fontSize: 16),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 24),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(
+                              _searchQuery.isNotEmpty ? Icons.search_off : Icons.filter_list_off,
+                              size: 48,
+                              color: Colors.grey,
+                            ),
+                            const SizedBox(height: 12),
+                            Text(
+                              _searchQuery.isNotEmpty
+                                  ? 'No keys match "$_searchQuery"'
+                                  : _selectedFolderId != null
+                                      ? 'No keys in this folder'
+                                      : _filterFavoritesOnly
+                                          ? 'No favorite keys found'
+                                          : _filterExpiringOnly
+                                              ? 'No expiring keys found'
+                                              : 'No matching keys',
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(color: Colors.grey, fontSize: 16),
+                            ),
+                            const SizedBox(height: 16),
+                            OutlinedButton.icon(
+                              icon: const Icon(Icons.clear_all, size: 18),
+                              label: const Text('Clear Filters & Show All Keys'),
+                              onPressed: () {
+                                setState(() {
+                                  _searchController.clear();
+                                  _searchQuery = '';
+                                  _filterFavoritesOnly = false;
+                                  _filterExpiringOnly = false;
+                                  _selectedFolderId = null;
+                                  _selectedTag = null;
+                                });
+                              },
+                            ),
+                          ],
+                        ),
                       ),
                     )
                   : ListView.builder(
@@ -544,15 +626,35 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
         children: [
           Scaffold(
             appBar: AppBar(
-              title: const Text("D's API Saver", style: TextStyle(fontWeight: FontWeight.bold)),
+              title: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Text("D's API Saver", style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                  Consumer<SettingsProvider>(
+                    builder: (context, settings, _) {
+                      final vaultName = settings.availableVaults.firstWhere(
+                        (v) => v['id'] == provider.activeVaultId,
+                        orElse: () => {'name': 'Vault'},
+                      )['name'] ?? 'Vault';
+                      return Text(
+                        vaultName,
+                        style: const TextStyle(fontSize: 11, color: Colors.tealAccent, fontWeight: FontWeight.w500),
+                      );
+                    },
+                  ),
+                ],
+              ),
               actions: [
                 if (provider.isBiometricsSupported)
                   IconButton(
                     icon: Icon(
-                      Icons.fingerprint,
+                      provider.hasHardwareBiometrics ? Icons.fingerprint : Icons.security,
                       color: provider.isBiometricsEnabled ? Colors.tealAccent : Colors.grey,
                     ),
-                    tooltip: provider.isBiometricsEnabled ? 'Biometrics Enabled' : 'Enable Biometrics',
+                    tooltip: provider.hasHardwareBiometrics
+                        ? (provider.isBiometricsEnabled ? 'Biometrics Enabled' : 'Enable Biometrics')
+                        : (provider.isBiometricsEnabled ? 'Device Security Enabled' : 'Enable Device Security'),
                     onPressed: () => BiometricsDialog.show(context, provider),
                   ),
                 IconButton(
@@ -565,10 +667,61 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
                   tooltip: 'Import Vault',
                   onPressed: () => showDialog(context: context, builder: (_) => const ImportVaultDialog()),
                 ),
-                IconButton(
-                  icon: const Icon(Icons.lock_outline),
-                  tooltip: 'Lock Vault',
-                  onPressed: () => provider.lockVault(),
+                Consumer<SettingsProvider>(
+                  builder: (context, settings, _) {
+                    final vaults = settings.availableVaults;
+                    final activeVaultName = vaults.firstWhere(
+                      (v) => v['id'] == provider.activeVaultId,
+                      orElse: () => {'name': 'Vault'},
+                    )['name'] ?? 'Vault';
+
+                    if (vaults.length <= 1) {
+                      return IconButton(
+                        icon: const Icon(Icons.lock_outline),
+                        tooltip: 'Lock Vault',
+                        onPressed: () => provider.lockVault(),
+                      );
+                    }
+
+                    return PopupMenuButton<String>(
+                      icon: const Icon(Icons.lock_outline),
+                      tooltip: 'Lock / Switch Vault',
+                      onSelected: (action) {
+                        if (action == 'lock_current') {
+                          provider.lockVault();
+                        } else if (action.startsWith('switch_')) {
+                          final targetId = action.substring('switch_'.length);
+                          settings.setActiveVaultId(targetId);
+                          provider.switchVault(targetId);
+                        }
+                      },
+                      itemBuilder: (context) {
+                        return [
+                          PopupMenuItem<String>(
+                            value: 'lock_current',
+                            child: Row(
+                              children: [
+                                const Icon(Icons.lock, size: 18, color: Colors.amberAccent),
+                                const SizedBox(width: 8),
+                                Text('Lock $activeVaultName', style: const TextStyle(fontWeight: FontWeight.bold)),
+                              ],
+                            ),
+                          ),
+                          const PopupMenuDivider(),
+                          ...vaults.where((v) => v['id'] != provider.activeVaultId).map((v) => PopupMenuItem<String>(
+                            value: 'switch_${v['id']}',
+                            child: Row(
+                              children: [
+                                const Icon(Icons.swap_horiz, size: 18, color: Colors.tealAccent),
+                                const SizedBox(width: 8),
+                                Expanded(child: Text('Switch to ${v['name']}')),
+                              ],
+                            ),
+                          )),
+                        ];
+                      },
+                    );
+                  },
                 ),
                 IconButton(
                   icon: const Icon(Icons.settings_outlined),

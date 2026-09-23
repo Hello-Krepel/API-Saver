@@ -9,15 +9,17 @@ class ModelDiscoveryService {
 
   final http.Client _client;
 
-  ModelDiscoveryService({http.Client? client}) : _client = client ?? http.Client();
+  ModelDiscoveryService({http.Client? client})
+      : _client = client ?? http.Client();
 
   /// Identifies the provider and queries the live models accessible with the given [key].
   Future<ModelDiscoveryResult> fetchAccessibleModels(ApiKey key) async {
     var value = key.keyValue.trim();
-    if ((value.startsWith('"') && value.endsWith('"')) || (value.startsWith("'") && value.endsWith("'"))) {
+    if ((value.startsWith('"') && value.endsWith('"')) ||
+        (value.startsWith("'") && value.endsWith("'"))) {
       value = value.substring(1, value.length - 1).trim();
     }
-    final svc = key.service.toLowerCase().trim();
+    final svc = key.service.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '');
 
     // 1. Identify by token prefix
     if (value.startsWith('sk-ant-')) {
@@ -84,22 +86,30 @@ class ModelDiscoveryService {
 
         // Sort alphabetically by ID
         models.sort((a, b) => a.id.compareTo(b.id));
-        return ModelDiscoveryResult.success(providerName: provider, models: models);
+        return ModelDiscoveryResult.success(
+            providerName: provider, models: models);
       }
       return _handleHttpError(provider, response.statusCode, response.body);
     } on TimeoutException {
-      return ModelDiscoveryResult.failure(providerName: provider, errorMessage: 'Request timed out after 12 seconds.');
+      return ModelDiscoveryResult.failure(
+          providerName: provider,
+          errorMessage: 'Request timed out after 12 seconds.');
     } catch (e) {
-      return ModelDiscoveryResult.failure(providerName: provider, errorMessage: 'Network error: ${e.toString()}');
+      return ModelDiscoveryResult.failure(
+          providerName: provider,
+          errorMessage: 'Network error: ${e.toString()}');
     }
   }
 
   Future<ModelDiscoveryResult> _fetchGemini(String key) async {
     const provider = 'Google Gemini';
     try {
-      final response = await _client.get(
-        Uri.parse('https://generativelanguage.googleapis.com/v1beta/models?key=$key&pageSize=100'),
-      ).timeout(_timeoutDuration);
+      final response = await _client
+          .get(
+            Uri.parse(
+                'https://generativelanguage.googleapis.com/v1beta/models?key=$key&pageSize=100'),
+          )
+          .timeout(_timeoutDuration);
 
       if (response.statusCode == 200) {
         final decoded = jsonDecode(response.body) as Map<String, dynamic>;
@@ -110,13 +120,18 @@ class ModelDiscoveryService {
             .toList();
 
         models.sort((a, b) => a.name.compareTo(b.name));
-        return ModelDiscoveryResult.success(providerName: provider, models: models);
+        return ModelDiscoveryResult.success(
+            providerName: provider, models: models);
       }
       return _handleHttpError(provider, response.statusCode, response.body);
     } on TimeoutException {
-      return ModelDiscoveryResult.failure(providerName: provider, errorMessage: 'Request timed out after 12 seconds.');
+      return ModelDiscoveryResult.failure(
+          providerName: provider,
+          errorMessage: 'Request timed out after 12 seconds.');
     } catch (e) {
-      return ModelDiscoveryResult.failure(providerName: provider, errorMessage: 'Network error: ${e.toString()}');
+      return ModelDiscoveryResult.failure(
+          providerName: provider,
+          errorMessage: 'Network error: ${e.toString()}');
     }
   }
 
@@ -140,13 +155,18 @@ class ModelDiscoveryService {
             .toList();
 
         models.sort((a, b) => a.name.compareTo(b.name));
-        return ModelDiscoveryResult.success(providerName: provider, models: models);
+        return ModelDiscoveryResult.success(
+            providerName: provider, models: models);
       }
       return _handleHttpError(provider, response.statusCode, response.body);
     } on TimeoutException {
-      return ModelDiscoveryResult.failure(providerName: provider, errorMessage: 'Request timed out after 12 seconds.');
+      return ModelDiscoveryResult.failure(
+          providerName: provider,
+          errorMessage: 'Request timed out after 12 seconds.');
     } catch (e) {
-      return ModelDiscoveryResult.failure(providerName: provider, errorMessage: 'Network error: ${e.toString()}');
+      return ModelDiscoveryResult.failure(
+          providerName: provider,
+          errorMessage: 'Network error: ${e.toString()}');
     }
   }
 
@@ -167,13 +187,18 @@ class ModelDiscoveryService {
             .toList();
 
         models.sort((a, b) => a.id.compareTo(b.id));
-        return ModelDiscoveryResult.success(providerName: provider, models: models);
+        return ModelDiscoveryResult.success(
+            providerName: provider, models: models);
       }
       return _handleHttpError(provider, response.statusCode, response.body);
     } on TimeoutException {
-      return ModelDiscoveryResult.failure(providerName: provider, errorMessage: 'Request timed out after 12 seconds.');
+      return ModelDiscoveryResult.failure(
+          providerName: provider,
+          errorMessage: 'Request timed out after 12 seconds.');
     } catch (e) {
-      return ModelDiscoveryResult.failure(providerName: provider, errorMessage: 'Network error: ${e.toString()}');
+      return ModelDiscoveryResult.failure(
+          providerName: provider,
+          errorMessage: 'Network error: ${e.toString()}');
     }
   }
 
@@ -194,13 +219,18 @@ class ModelDiscoveryService {
             .toList();
 
         models.sort((a, b) => a.name.compareTo(b.name));
-        return ModelDiscoveryResult.success(providerName: provider, models: models);
+        return ModelDiscoveryResult.success(
+            providerName: provider, models: models);
       }
       return _handleHttpError(provider, response.statusCode, response.body);
     } on TimeoutException {
-      return ModelDiscoveryResult.failure(providerName: provider, errorMessage: 'Request timed out after 12 seconds.');
+      return ModelDiscoveryResult.failure(
+          providerName: provider,
+          errorMessage: 'Request timed out after 12 seconds.');
     } catch (e) {
-      return ModelDiscoveryResult.failure(providerName: provider, errorMessage: 'Network error: ${e.toString()}');
+      return ModelDiscoveryResult.failure(
+          providerName: provider,
+          errorMessage: 'Network error: ${e.toString()}');
     }
   }
 
@@ -221,13 +251,18 @@ class ModelDiscoveryService {
             .toList();
 
         models.sort((a, b) => a.name.compareTo(b.name));
-        return ModelDiscoveryResult.success(providerName: provider, models: models);
+        return ModelDiscoveryResult.success(
+            providerName: provider, models: models);
       }
       return _handleHttpError(provider, response.statusCode, response.body);
     } on TimeoutException {
-      return ModelDiscoveryResult.failure(providerName: provider, errorMessage: 'Request timed out after 12 seconds.');
+      return ModelDiscoveryResult.failure(
+          providerName: provider,
+          errorMessage: 'Request timed out after 12 seconds.');
     } catch (e) {
-      return ModelDiscoveryResult.failure(providerName: provider, errorMessage: 'Network error: ${e.toString()}');
+      return ModelDiscoveryResult.failure(
+          providerName: provider,
+          errorMessage: 'Network error: ${e.toString()}');
     }
   }
 
@@ -248,13 +283,18 @@ class ModelDiscoveryService {
             .toList();
 
         models.sort((a, b) => a.name.compareTo(b.name));
-        return ModelDiscoveryResult.success(providerName: provider, models: models);
+        return ModelDiscoveryResult.success(
+            providerName: provider, models: models);
       }
       return _handleHttpError(provider, response.statusCode, response.body);
     } on TimeoutException {
-      return ModelDiscoveryResult.failure(providerName: provider, errorMessage: 'Request timed out after 12 seconds.');
+      return ModelDiscoveryResult.failure(
+          providerName: provider,
+          errorMessage: 'Request timed out after 12 seconds.');
     } catch (e) {
-      return ModelDiscoveryResult.failure(providerName: provider, errorMessage: 'Network error: ${e.toString()}');
+      return ModelDiscoveryResult.failure(
+          providerName: provider,
+          errorMessage: 'Network error: ${e.toString()}');
     }
   }
 
@@ -275,13 +315,18 @@ class ModelDiscoveryService {
             .toList();
 
         models.sort((a, b) => a.id.compareTo(b.id));
-        return ModelDiscoveryResult.success(providerName: provider, models: models);
+        return ModelDiscoveryResult.success(
+            providerName: provider, models: models);
       }
       return _handleHttpError(provider, response.statusCode, response.body);
     } on TimeoutException {
-      return ModelDiscoveryResult.failure(providerName: provider, errorMessage: 'Request timed out after 12 seconds.');
+      return ModelDiscoveryResult.failure(
+          providerName: provider,
+          errorMessage: 'Request timed out after 12 seconds.');
     } catch (e) {
-      return ModelDiscoveryResult.failure(providerName: provider, errorMessage: 'Network error: ${e.toString()}');
+      return ModelDiscoveryResult.failure(
+          providerName: provider,
+          errorMessage: 'Network error: ${e.toString()}');
     }
   }
 
@@ -302,17 +347,23 @@ class ModelDiscoveryService {
             .toList();
 
         models.sort((a, b) => a.id.compareTo(b.id));
-        return ModelDiscoveryResult.success(providerName: provider, models: models);
+        return ModelDiscoveryResult.success(
+            providerName: provider, models: models);
       }
       return _handleHttpError(provider, response.statusCode, response.body);
     } on TimeoutException {
-      return ModelDiscoveryResult.failure(providerName: provider, errorMessage: 'Request timed out after 12 seconds.');
+      return ModelDiscoveryResult.failure(
+          providerName: provider,
+          errorMessage: 'Request timed out after 12 seconds.');
     } catch (e) {
-      return ModelDiscoveryResult.failure(providerName: provider, errorMessage: 'Network error: ${e.toString()}');
+      return ModelDiscoveryResult.failure(
+          providerName: provider,
+          errorMessage: 'Network error: ${e.toString()}');
     }
   }
 
-  ModelDiscoveryResult _handleHttpError(String provider, int statusCode, String responseBody) {
+  ModelDiscoveryResult _handleHttpError(
+      String provider, int statusCode, String responseBody) {
     String? apiMessage;
     try {
       final parsed = jsonDecode(responseBody);

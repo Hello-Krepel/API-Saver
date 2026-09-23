@@ -37,7 +37,7 @@ A companion browser extension for Google Chrome, Microsoft Edge, Brave, and othe
 2. Click **Settings** (gear icon in the top right).
 3. Under **Browser Extension Bridge**:
    - Turn **Enable Bridge** ON.
-   - Click the **Copy** icon next to the pairing token.
+   - Click the **Copy** icon next to the local access token.
 4. Click the **D's API Saver Companion** extension icon in your browser toolbar.
-5. Paste your pairing token and click **Connect Vault**.
+5. Paste your local access token and click **Connect Vault**. The app and browser must run on the same device.
 6. The extension will turn **Green ("Unlocked")** and display all your API keys ready to use!

@@ -94,7 +94,7 @@ class LegalDialog extends StatelessWidget {
             '1. Zero-Knowledge Architecture\n'
             'D\'s API Saver operates entirely on your local device. All credentials and vault items are encrypted using Argon2id key derivation and AES-256-GCM symmetric encryption.\n\n'
             '2. Sole Responsibility for Master Password\n'
-            'Because encryption keys are derived from your master password, we have NO ACCESS to your vault. If you lose your master password, your vault CANNOT be recovered or reset by anyone.\n\n'
+            'Because encryption keys are derived from your master password, we have NO ACCESS to your vault. If you lose your master password, your vault CANNOT be recovered or reset by anyone. Please ensure you write down your master password in a secure offline physical location (e.g. on paper or notebook).\n\n'
             '3. Dead-Man Switch\n'
             'If enabled, the Dead-Man switch will permanently and irreversibly wipe your vault after the configured period of inactivity. You assume full responsibility for this wipe.\n\n'
             '4. Third-Party AI APIs & Billing\n'

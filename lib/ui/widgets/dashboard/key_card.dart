@@ -196,7 +196,7 @@ class KeyCard extends StatelessWidget {
                       icon: Icon(
                         isRevealed ? Icons.visibility_off : Icons.visibility,
                         size: 18,
-                        color: Colors.grey,
+                        color: isRevealed ? Colors.tealAccent : Colors.grey,
                       ),
                       tooltip: isRevealed ? 'Hide' : 'Reveal',
                       onPressed: onToggleReveal,

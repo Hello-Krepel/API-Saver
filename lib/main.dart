@@ -12,6 +12,7 @@ import 'core/browser_bridge_service.dart';
 import 'core/widget_service.dart';
 import 'ui/widgets/quick_switcher_dialog.dart';
 import 'ui/widgets/desktop_title_bar.dart';
+import 'ui/screens/splash_screen.dart';
 
 final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
 DesktopIntegrationService? desktopService;
@@ -31,7 +32,7 @@ Future<void> _handleQuickSwitcherTriggered() async {
   await desktopService?.showAppAndFocus();
 
   final context = navigatorKey.currentContext;
-  if (context != null) {
+  if (context != null && context.mounted) {
     _isQuickSwitcherOpen = true;
     showDialog(
       context: context,
@@ -111,7 +112,7 @@ class ApiKeyManagerApp extends StatelessWidget {
           ],
         );
       },
-      home: const AutoLockWrapper(child: AuthWrapper()),
+      home: const SplashScreen(),
     );
   }
 }
@@ -204,13 +205,13 @@ class _AuthWrapperState extends State<AuthWrapper> {
   }
 
   void _configureBridge(VaultProvider vault, SettingsProvider settings) {
-    if (!kIsWeb && (defaultTargetPlatform == TargetPlatform.windows ||
-        defaultTargetPlatform == TargetPlatform.macOS ||
-        defaultTargetPlatform == TargetPlatform.linux)) {
+    if (!kIsWeb) {
       browserBridge.configure(
         pairingToken: settings.browserPairingToken,
+        pairingPin: settings.browserPairingPin,
         keysFetcher: () => vault.vault?.keys,
         keyUpdater: (key) => vault.updateKey(key),
+        keyAdder: (key) => vault.addKey(key),
       );
       browserBridge.setVaultUnlocked(vault.isUnlocked);
       if (settings.isBrowserBridgeEnabled && vault.isUnlocked) {

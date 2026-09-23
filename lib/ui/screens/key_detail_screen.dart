@@ -32,7 +32,10 @@ class _KeyDetailScreenState extends State<KeyDetailScreen> {
     setState(() => _isTesting = false);
 
     key.lastTestedStatus = result;
-    key.addUsageLog(UsageLog(timestamp: DateTime.now(), action: 'tested', details: 'Result: $result'));
+    key.addUsageLog(UsageLog(
+        timestamp: DateTime.now(),
+        action: 'tested',
+        details: 'Result: $result'));
     await vaultProvider.updateKey(key);
 
     Color statusColor;
@@ -49,7 +52,8 @@ class _KeyDetailScreenState extends State<KeyDetailScreen> {
       statusColor = const Color(0xFFEF4444);
       statusIcon = Icons.cancel_rounded;
       statusTitle = 'Key is Invalid';
-      statusSubtitle = 'Authentication failed (401/403). Please verify your key.';
+      statusSubtitle =
+          'Authentication failed (401/403). Please verify your key.';
     } else if (result == 'timeout') {
       statusColor = const Color(0xFFF59E0B);
       statusIcon = Icons.timer_off_rounded;
@@ -59,7 +63,8 @@ class _KeyDetailScreenState extends State<KeyDetailScreen> {
       statusColor = const Color(0xFF9CA3AF);
       statusIcon = Icons.help_outline_rounded;
       statusTitle = 'Unsupported Provider';
-      statusSubtitle = 'Automatic validation is not available for ${key.service}.';
+      statusSubtitle =
+          'Automatic validation is not available for ${key.service}.';
     } else {
       statusColor = const Color(0xFFF59E0B);
       statusIcon = Icons.warning_amber_rounded;
@@ -76,7 +81,8 @@ class _KeyDetailScreenState extends State<KeyDetailScreen> {
         margin: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(12),
-          side: BorderSide(color: statusColor.withValues(alpha: 0.8), width: 1.5),
+          side:
+              BorderSide(color: statusColor.withValues(alpha: 0.8), width: 1.5),
         ),
         duration: const Duration(seconds: 4),
         content: Row(
@@ -124,9 +130,10 @@ class _KeyDetailScreenState extends State<KeyDetailScreen> {
     final settings = context.read<SettingsProvider>();
     final vaultProvider = context.read<VaultProvider>();
     final scaffoldMessenger = ScaffoldMessenger.of(context);
-    
-    ClipboardService.copyToClipboard(key.keyValue, clearAfter30s: settings.clearClipboardAfter30s);
-    
+
+    ClipboardService.copyToClipboard(key.keyValue,
+        clearAfter30s: settings.clearClipboardAfter30s);
+
     key.addUsageLog(UsageLog(timestamp: DateTime.now(), action: 'copied'));
     await vaultProvider.updateKey(key);
 
@@ -144,7 +151,8 @@ class _KeyDetailScreenState extends State<KeyDetailScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Delete API Key'),
-        content: Text('Are you sure you want to delete "${key.name}"? This action cannot be undone.'),
+        content: Text(
+            'Are you sure you want to delete "${key.name}"? This action cannot be undone.'),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(),
@@ -191,7 +199,8 @@ class _KeyDetailScreenState extends State<KeyDetailScreen> {
     final key = keys[keyIndex];
 
     Color envColor = Colors.tealAccent;
-    if (key.environment.toLowerCase() == 'prod' || key.environment.toLowerCase() == 'production') {
+    if (key.environment.toLowerCase() == 'prod' ||
+        key.environment.toLowerCase() == 'production') {
       envColor = Colors.orangeAccent;
     } else if (key.environment.toLowerCase() == 'test') {
       envColor = Colors.blueAccent;
@@ -206,7 +215,9 @@ class _KeyDetailScreenState extends State<KeyDetailScreen> {
               key.isFavorite ? Icons.star : Icons.star_border,
               color: key.isFavorite ? Colors.amber : null,
             ),
-            tooltip: key.isFavorite ? 'Remove from Widget/Favorites' : 'Add to Widget/Favorites',
+            tooltip: key.isFavorite
+                ? 'Remove from Widget/Favorites'
+                : 'Add to Widget/Favorites',
             onPressed: () => provider.toggleFavorite(key.id),
           ),
           IconButton(
@@ -234,11 +245,13 @@ class _KeyDetailScreenState extends State<KeyDetailScreen> {
                 decoration: BoxDecoration(
                   color: Colors.redAccent.withValues(alpha: 0.15),
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: Colors.redAccent.withValues(alpha: 0.5)),
+                  border: Border.all(
+                      color: Colors.redAccent.withValues(alpha: 0.5)),
                 ),
                 child: Row(
                   children: [
-                    const Icon(Icons.error_outline, color: Colors.redAccent, size: 28),
+                    const Icon(Icons.error_outline,
+                        color: Colors.redAccent, size: 28),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Column(
@@ -246,12 +259,16 @@ class _KeyDetailScreenState extends State<KeyDetailScreen> {
                         children: [
                           const Text(
                             'API Key Expired',
-                            style: TextStyle(color: Colors.redAccent, fontWeight: FontWeight.bold, fontSize: 15),
+                            style: TextStyle(
+                                color: Colors.redAccent,
+                                fontWeight: FontWeight.bold,
+                                fontSize: 15),
                           ),
                           const SizedBox(height: 2),
                           Text(
                             'This key expired (${key.expirationLabel}). Rotate this key in ${key.service} and update it here.',
-                            style: const TextStyle(color: Colors.white70, fontSize: 13),
+                            style: const TextStyle(
+                                color: Colors.white70, fontSize: 13),
                           ),
                         ],
                       ),
@@ -260,10 +277,12 @@ class _KeyDetailScreenState extends State<KeyDetailScreen> {
                     ElevatedButton(
                       style: ElevatedButton.styleFrom(
                         backgroundColor: Colors.redAccent,
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 12, vertical: 8),
                       ),
                       onPressed: () => _editKey(context, key),
-                      child: const Text('Update', style: TextStyle(color: Colors.white, fontSize: 12)),
+                      child: const Text('Update',
+                          style: TextStyle(color: Colors.white, fontSize: 12)),
                     ),
                   ],
                 ),
@@ -275,11 +294,13 @@ class _KeyDetailScreenState extends State<KeyDetailScreen> {
                 decoration: BoxDecoration(
                   color: Colors.amberAccent.withValues(alpha: 0.15),
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: Colors.amberAccent.withValues(alpha: 0.5)),
+                  border: Border.all(
+                      color: Colors.amberAccent.withValues(alpha: 0.5)),
                 ),
                 child: Row(
                   children: [
-                    const Icon(Icons.timer_outlined, color: Colors.amberAccent, size: 28),
+                    const Icon(Icons.timer_outlined,
+                        color: Colors.amberAccent, size: 28),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Column(
@@ -287,12 +308,16 @@ class _KeyDetailScreenState extends State<KeyDetailScreen> {
                         children: [
                           const Text(
                             'Expiring Soon',
-                            style: TextStyle(color: Colors.amberAccent, fontWeight: FontWeight.bold, fontSize: 15),
+                            style: TextStyle(
+                                color: Colors.amberAccent,
+                                fontWeight: FontWeight.bold,
+                                fontSize: 15),
                           ),
                           const SizedBox(height: 2),
                           Text(
                             'This key ${key.expirationLabel}. Generate and replace it soon to avoid downtime.',
-                            style: const TextStyle(color: Colors.white70, fontSize: 13),
+                            style: const TextStyle(
+                                color: Colors.white70, fontSize: 13),
                           ),
                         ],
                       ),
@@ -301,10 +326,12 @@ class _KeyDetailScreenState extends State<KeyDetailScreen> {
                     ElevatedButton(
                       style: ElevatedButton.styleFrom(
                         backgroundColor: Colors.amber.shade800,
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 12, vertical: 8),
                       ),
                       onPressed: () => _editKey(context, key),
-                      child: const Text('Renew', style: TextStyle(color: Colors.white, fontSize: 12)),
+                      child: const Text('Renew',
+                          style: TextStyle(color: Colors.white, fontSize: 12)),
                     ),
                   ],
                 ),
@@ -314,7 +341,8 @@ class _KeyDetailScreenState extends State<KeyDetailScreen> {
             // Service & Environment Card
             Card(
               elevation: 2,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16)),
               child: Padding(
                 padding: const EdgeInsets.all(20),
                 child: Row(
@@ -323,8 +351,13 @@ class _KeyDetailScreenState extends State<KeyDetailScreen> {
                       radius: 28,
                       backgroundColor: Theme.of(context).colorScheme.primary,
                       child: Text(
-                        key.service.isNotEmpty ? key.service[0].toUpperCase() : '?',
-                        style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: Colors.white),
+                        key.service.isNotEmpty
+                            ? key.service[0].toUpperCase()
+                            : '?',
+                        style: const TextStyle(
+                            fontSize: 24,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.white),
                       ),
                     ),
                     const SizedBox(width: 16),
@@ -334,17 +367,24 @@ class _KeyDetailScreenState extends State<KeyDetailScreen> {
                         children: [
                           Text(
                             key.name,
-                            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                            style: const TextStyle(
+                                fontSize: 20, fontWeight: FontWeight.bold),
                           ),
                           const SizedBox(height: 4),
                           Text(
                             key.service,
-                            style: TextStyle(fontSize: 15, color: Colors.grey.shade400),
+                            style: TextStyle(
+                                fontSize: 15, color: Colors.grey.shade400),
                           ),
                           if (key.lastTestedStatus != 'untested') ...[
                             const SizedBox(height: 8),
                             Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                              constraints: BoxConstraints(
+                                maxWidth:
+                                    MediaQuery.sizeOf(context).width * 0.55,
+                              ),
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 8, vertical: 4),
                               decoration: BoxDecoration(
                                 color: (key.lastTestedStatus == 'valid'
                                         ? const Color(0xFF10B981)
@@ -380,17 +420,21 @@ class _KeyDetailScreenState extends State<KeyDetailScreen> {
                                             : const Color(0xFFF59E0B),
                                   ),
                                   const SizedBox(width: 5),
-                                  Text(
-                                    'TESTED: ${key.lastTestedStatus.toUpperCase()}',
-                                    style: TextStyle(
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.bold,
-                                      letterSpacing: 0.5,
-                                      color: key.lastTestedStatus == 'valid'
-                                          ? const Color(0xFF10B981)
-                                          : key.lastTestedStatus == 'invalid'
-                                              ? const Color(0xFFEF4444)
-                                              : const Color(0xFFF59E0B),
+                                  Flexible(
+                                    child: Text(
+                                      'TESTED: ${key.lastTestedStatus.toUpperCase()}',
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.bold,
+                                        letterSpacing: 0.5,
+                                        color: key.lastTestedStatus == 'valid'
+                                            ? const Color(0xFF10B981)
+                                            : key.lastTestedStatus == 'invalid'
+                                                ? const Color(0xFFEF4444)
+                                                : const Color(0xFFF59E0B),
+                                      ),
                                     ),
                                   ),
                                 ],
@@ -401,11 +445,13 @@ class _KeyDetailScreenState extends State<KeyDetailScreen> {
                       ),
                     ),
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 10, vertical: 5),
                       decoration: BoxDecoration(
                         color: envColor.withValues(alpha: 0.2),
                         borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: envColor.withValues(alpha: 0.6)),
+                        border:
+                            Border.all(color: envColor.withValues(alpha: 0.6)),
                       ),
                       child: Text(
                         key.environment.toUpperCase(),
@@ -428,13 +474,18 @@ class _KeyDetailScreenState extends State<KeyDetailScreen> {
               children: [
                 const Text(
                   'SECRET API KEY',
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, letterSpacing: 1.2, color: Colors.grey),
+                  style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.bold,
+                      letterSpacing: 1.2,
+                      color: Colors.grey),
                 ),
                 InkWell(
                   borderRadius: BorderRadius.circular(6),
                   onTap: () => setState(() => _isRevealed = !_isRevealed),
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
@@ -446,7 +497,10 @@ class _KeyDetailScreenState extends State<KeyDetailScreen> {
                         const SizedBox(width: 6),
                         Text(
                           _isRevealed ? 'Hide Key' : 'Reveal Key',
-                          style: const TextStyle(fontSize: 12, color: Colors.white70, fontWeight: FontWeight.w500),
+                          style: const TextStyle(
+                              fontSize: 12,
+                              color: Colors.white70,
+                              fontWeight: FontWeight.w500),
                         ),
                       ],
                     ),
@@ -465,7 +519,9 @@ class _KeyDetailScreenState extends State<KeyDetailScreen> {
                 color: const Color(0xFF1E1E28),
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(
-                  color: _isRevealed ? Colors.tealAccent.withValues(alpha: 0.4) : Colors.white12,
+                  color: _isRevealed
+                      ? Colors.tealAccent.withValues(alpha: 0.4)
+                      : Colors.white12,
                 ),
               ),
               child: Row(
@@ -475,12 +531,16 @@ class _KeyDetailScreenState extends State<KeyDetailScreen> {
                     child: SelectableText(
                       _isRevealed
                           ? key.keyValue
-                          : ('•' * (key.keyValue.length > 28 ? 28 : key.keyValue.length)),
+                          : ('•' *
+                              (key.keyValue.length > 28
+                                  ? 28
+                                  : key.keyValue.length)),
                       style: TextStyle(
                         fontFamily: 'monospace',
                         fontSize: 15,
                         letterSpacing: _isRevealed ? 0.5 : 2.0,
-                        color: _isRevealed ? Colors.greenAccent : Colors.white70,
+                        color:
+                            _isRevealed ? Colors.greenAccent : Colors.white70,
                         height: 1.4,
                       ),
                     ),
@@ -491,7 +551,9 @@ class _KeyDetailScreenState extends State<KeyDetailScreen> {
                     padding: EdgeInsets.zero,
                     constraints: const BoxConstraints(),
                     icon: Icon(
-                      _isRevealed ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+                      _isRevealed
+                          ? Icons.visibility_off_outlined
+                          : Icons.visibility_outlined,
                       size: 20,
                       color: _isRevealed ? Colors.tealAccent : Colors.white54,
                     ),
@@ -513,15 +575,20 @@ class _KeyDetailScreenState extends State<KeyDetailScreen> {
                       backgroundColor: Colors.deepPurpleAccent,
                       foregroundColor: Colors.white,
                       elevation: 2,
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 8, vertical: 12),
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10)),
                     ),
                     icon: const Icon(Icons.copy, size: 16, color: Colors.white),
                     label: const FittedBox(
                       fit: BoxFit.scaleDown,
                       child: Text(
                         'Copy Key',
-                        style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13),
+                        style: TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 13),
                       ),
                     ),
                     onPressed: () => _copyToClipboard(key),
@@ -534,17 +601,27 @@ class _KeyDetailScreenState extends State<KeyDetailScreen> {
                     style: OutlinedButton.styleFrom(
                       foregroundColor: Colors.white,
                       side: const BorderSide(color: Colors.white24),
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 8, vertical: 12),
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10)),
                     ),
                     icon: _isTesting
-                        ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                        : const Icon(Icons.science_outlined, size: 16, color: Colors.white70),
+                        ? const SizedBox(
+                            width: 14,
+                            height: 14,
+                            child: CircularProgressIndicator(
+                                strokeWidth: 2, color: Colors.white))
+                        : const Icon(Icons.science_outlined,
+                            size: 16, color: Colors.white70),
                     label: const FittedBox(
                       fit: BoxFit.scaleDown,
                       child: Text(
                         'Test Key',
-                        style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 13),
+                        style: TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w600,
+                            fontSize: 13),
                       ),
                     ),
                     onPressed: _isTesting ? null : () => _testKey(key),
@@ -556,20 +633,29 @@ class _KeyDetailScreenState extends State<KeyDetailScreen> {
                   child: OutlinedButton.icon(
                     style: OutlinedButton.styleFrom(
                       foregroundColor: Colors.tealAccent,
-                      side: BorderSide(color: Colors.tealAccent.withValues(alpha: 0.6)),
-                      backgroundColor: Colors.tealAccent.withValues(alpha: 0.08),
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                      side: BorderSide(
+                          color: Colors.tealAccent.withValues(alpha: 0.6)),
+                      backgroundColor:
+                          Colors.tealAccent.withValues(alpha: 0.08),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 8, vertical: 12),
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10)),
                     ),
-                    icon: const Icon(Icons.auto_awesome, size: 16, color: Colors.tealAccent),
+                    icon: const Icon(Icons.auto_awesome,
+                        size: 16, color: Colors.tealAccent),
                     label: const FittedBox(
                       fit: BoxFit.scaleDown,
                       child: Text(
                         'Models',
-                        style: TextStyle(color: Colors.tealAccent, fontWeight: FontWeight.w600, fontSize: 13),
+                        style: TextStyle(
+                            color: Colors.tealAccent,
+                            fontWeight: FontWeight.w600,
+                            fontSize: 13),
                       ),
                     ),
-                    onPressed: () => AccessibleModelsDialog.show(context, apiKey: key),
+                    onPressed: () =>
+                        AccessibleModelsDialog.show(context, apiKey: key),
                   ),
                 ),
               ],
@@ -580,7 +666,11 @@ class _KeyDetailScreenState extends State<KeyDetailScreen> {
             if (key.notes.isNotEmpty) ...[
               const Text(
                 'NOTES & USAGE',
-                style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, letterSpacing: 1.2, color: Colors.grey),
+                style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                    letterSpacing: 1.2,
+                    color: Colors.grey),
               ),
               const SizedBox(height: 8),
               Container(
@@ -602,11 +692,16 @@ class _KeyDetailScreenState extends State<KeyDetailScreen> {
             // Metadata info
             const Text(
               'METADATA',
-              style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, letterSpacing: 1.2, color: Colors.grey),
+              style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.bold,
+                  letterSpacing: 1.2,
+                  color: Colors.grey),
             ),
             const SizedBox(height: 8),
             Card(
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12)),
               child: Padding(
                 padding: const EdgeInsets.all(16),
                 child: Column(
@@ -614,16 +709,20 @@ class _KeyDetailScreenState extends State<KeyDetailScreen> {
                     _buildMetaRow('Created At', _formatDate(key.created)),
                     const Divider(height: 20),
                     _buildMetaRow('Last Modified', _formatDate(key.lastUsed)),
-                    if (key.expires != null) ...[
-                      const Divider(height: 20),
-                      _buildMetaRow(
-                        'Expires On',
-                        '${_formatDate(key.expires!)} (${key.expirationLabel})',
-                        valueColor: key.isExpired
-                            ? Colors.redAccent
-                            : (key.isExpiringSoon ? Colors.amberAccent : null),
-                      ),
-                    ],
+                    const Divider(height: 20),
+                    _buildMetaRow(
+                      'Expires On',
+                      key.expires != null
+                          ? '${_formatDate(key.expires!)} (${key.expirationLabel})'
+                          : 'No Expiry',
+                      valueColor: key.isExpired
+                          ? Colors.redAccent
+                          : (key.isExpiringSoon
+                              ? Colors.amberAccent
+                              : (key.expires == null
+                                  ? Colors.tealAccent
+                                  : null)),
+                    ),
                   ],
                 ),
               ),
@@ -634,11 +733,16 @@ class _KeyDetailScreenState extends State<KeyDetailScreen> {
             if (key.usageHistory.isNotEmpty) ...[
               const Text(
                 'USAGE LOGS',
-                style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, letterSpacing: 1.2, color: Colors.grey),
+                style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                    letterSpacing: 1.2,
+                    color: Colors.grey),
               ),
               const SizedBox(height: 8),
               Card(
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12)),
                 child: Padding(
                   padding: const EdgeInsets.all(8),
                   child: Column(
@@ -667,11 +771,17 @@ class _KeyDetailScreenState extends State<KeyDetailScreen> {
                       return ListTile(
                         dense: true,
                         leading: Icon(actionIcon, color: actionColor, size: 20),
-                        title: Text(log.action.toUpperCase(), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-                        subtitle: log.details != null ? Text(log.details!, style: const TextStyle(fontSize: 12)) : null,
+                        title: Text(log.action.toUpperCase(),
+                            style: const TextStyle(
+                                fontWeight: FontWeight.bold, fontSize: 13)),
+                        subtitle: log.details != null
+                            ? Text(log.details!,
+                                style: const TextStyle(fontSize: 12))
+                            : null,
                         trailing: Text(
                           _formatDate(log.timestamp),
-                          style: const TextStyle(color: Colors.white54, fontSize: 12),
+                          style: const TextStyle(
+                              color: Colors.white54, fontSize: 12),
                         ),
                       );
                     }).toList(),

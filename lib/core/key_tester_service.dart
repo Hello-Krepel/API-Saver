@@ -9,10 +9,11 @@ class KeyTesterService {
   /// Returns 'valid', 'invalid', 'unsupported', 'timeout', or an error status code.
   static Future<String> testKey(ApiKey key) async {
     var value = key.keyValue.trim();
-    if ((value.startsWith('"') && value.endsWith('"')) || (value.startsWith("'") && value.endsWith("'"))) {
+    if ((value.startsWith('"') && value.endsWith('"')) ||
+        (value.startsWith("'") && value.endsWith("'"))) {
       value = value.substring(1, value.length - 1).trim();
     }
-    final svc = key.service.toLowerCase().trim();
+    final svc = key.service.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '');
 
     // 1. Determine provider via token prefix first (most reliable)
     if (value.startsWith('sk-ant-')) {
@@ -50,7 +51,9 @@ class KeyTesterService {
       return _testNvidia(value);
     } else if (svc.contains('grok') || svc.contains('xai') || svc == 'x.ai') {
       return _testGrok(value);
-    } else if (svc.contains('huggingface') || svc.contains('hugging face') || svc == 'hf') {
+    } else if (svc.contains('huggingface') ||
+        svc.contains('hugging face') ||
+        svc == 'hf') {
       return _testHuggingFace(value);
     } else if (svc.contains('mistral')) {
       return _testMistral(value);
@@ -85,7 +88,9 @@ class KeyTesterService {
 
       if (response.statusCode == 200) {
         return 'valid';
-      } else if (response.statusCode == 400 || response.statusCode == 401 || response.statusCode == 403) {
+      } else if (response.statusCode == 400 ||
+          response.statusCode == 401 ||
+          response.statusCode == 403) {
         return 'invalid';
       }
       return 'error: ${response.statusCode}';
@@ -129,7 +134,8 @@ class KeyTesterService {
   static Future<String> _testGoogleGemini(String key) async {
     try {
       final response = await http
-          .get(Uri.parse('https://generativelanguage.googleapis.com/v1beta/models?key=$key'))
+          .get(Uri.parse(
+              'https://generativelanguage.googleapis.com/v1beta/models?key=$key'))
           .timeout(_timeoutDuration);
 
       if (response.statusCode == 200) {

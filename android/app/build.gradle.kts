@@ -58,12 +58,6 @@ android {
             }
         }
     }
-
-    packaging {
-        jniLibs {
-            keepDebugSymbols.add("**/*.so")
-        }
-    }
 }
 
 kotlin {
@@ -74,4 +68,11 @@ kotlin {
 
 flutter {
     source = "../.."
+}
+
+// Disable NDK symbol stripping tasks to avoid issues when cmdline-tools are missing
+tasks.configureEach {
+    if (name.startsWith("strip") && name.contains("Release")) {
+        enabled = false
+    }
 }

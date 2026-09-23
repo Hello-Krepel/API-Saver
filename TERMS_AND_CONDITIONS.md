@@ -30,6 +30,7 @@ The Application operates on a **zero-knowledge, client-side architecture**. We d
 
 ### 2.2 Sole Responsibility for Master Password
 - You are solely responsible for memorizing and maintaining the confidentiality of your master password.
+- **WRITE IT DOWN OFFLINE:** We strongly advise you to write your master password down on paper and store it in a secure, offline physical location (e.g. safe or physical notebook).
 - **NO RECOVERY MECHANISM:** Because your vault is encrypted using keys derived from your master password (Argon2id + AES-256-GCM), **we cannot recover, reset, bypass, or decrypt your vault if you forget your master password.**
 - We strongly advise you to create and securely store encrypted backup exports of your vaults in safe, secondary locations.
 

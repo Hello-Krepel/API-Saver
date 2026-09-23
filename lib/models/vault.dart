@@ -35,9 +35,10 @@ class Vault {
   // Note: the master password is never stored in the vault data model, only used for encryption.
 
   Vault({
-    this.folders = const [],
-    this.keys = const [],
-  });
+    List<VaultFolder>? folders,
+    List<ApiKey>? keys,
+  })  : folders = folders ?? [],
+        keys = keys ?? [];
 
   factory Vault.fromJson(Map<String, dynamic> json) {
     return Vault(

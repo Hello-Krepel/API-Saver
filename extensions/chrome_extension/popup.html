@@ -38,33 +38,54 @@
     <!-- View: Pairing Settings -->
     <section id="view-pairing" class="view hidden">
       <div class="pairing-card">
-        <h3>Connect Desktop Vault</h3>
+        <h3>Connect Vault</h3>
         <p class="description">
-          Open <strong>D's API Saver</strong> on desktop &rarr; <strong>Settings</strong> &rarr; enable <strong>Browser Bridge</strong> and copy your pairing token below:
+          Open <strong>D's API Saver</strong> &rarr; <strong>Settings</strong> &rarr; enable <strong>Browser Bridge</strong> and enter your 6-digit PIN or access token below:
         </p>
         <div class="input-group">
-          <label for="pairing-token-input">Pairing Token</label>
+          <label for="pairing-token-input">PIN or Access Token</label>
           <input
-            type="password"
+            type="text"
             id="pairing-token-input"
-            placeholder="Paste your 32-character pairing token"
+            class="pin-input"
+            placeholder="6-digit PIN or 32-character token"
+            maxlength="32"
             autocomplete="off"
             spellcheck="false"
+            inputmode="text"
           />
         </div>
-        <div class="input-group">
-          <label for="bridge-port-input">Port (Default: 41233)</label>
-          <input
-            type="number"
-            id="bridge-port-input"
-            value="41233"
-            placeholder="41233"
-          />
+        <div class="cloud-badge">
+          <span class="cloud-dot"></span>
+          <span>Secure local connection</span>
         </div>
-        <div class="btn-row">
+        <div class="btn-row" style="margin-top: 14px;">
           <button id="save-pairing-btn" class="btn btn-primary">Connect Vault</button>
           <button id="cancel-pairing-btn" class="btn btn-secondary hidden">Back</button>
         </div>
+        <details class="advanced-settings">
+          <summary>Advanced: Local Desktop IP Mode</summary>
+          <div class="host-port-row" style="margin-top: 8px;">
+            <div class="input-group host-group">
+              <label for="bridge-host-input">Local Host / IP</label>
+              <input
+                type="text"
+                id="bridge-host-input"
+                value="127.0.0.1"
+                placeholder="127.0.0.1"
+              />
+            </div>
+            <div class="input-group port-group">
+              <label for="bridge-port-input">Port</label>
+              <input
+                type="number"
+                id="bridge-port-input"
+                value="41233"
+                placeholder="41233"
+              />
+            </div>
+          </div>
+        </details>
       </div>
     </section>
 
@@ -78,7 +99,7 @@
           </svg>
         </div>
         <h3>Vault is Locked</h3>
-        <p>Unlock your vault inside the desktop app using your Master Password or Biometrics.</p>
+        <p>Unlock your vault inside the D's API Saver app using your Master Password or Biometrics.</p>
         <button id="refresh-locked-btn" class="btn btn-primary">Check Vault Status</button>
       </div>
     </section>
@@ -97,25 +118,45 @@
             <line x1="12" y1="20" x2="12.01" y2="20"/>
           </svg>
         </div>
-        <h3>Cannot Connect to Desktop App</h3>
-        <p>Ensure D's API Saver is running on your computer and the Browser Bridge option is enabled in Settings.</p>
+        <h3 id="disconnect-title">Cannot Connect to App</h3>
+        <p id="disconnect-desc">Ensure D's API Saver is running and the Browser Bridge option is enabled in Settings.</p>
         <div class="btn-row">
           <button id="retry-connect-btn" class="btn btn-primary">Retry Connection</button>
-          <button id="edit-pairing-btn" class="btn btn-secondary">Edit Token</button>
+          <button id="edit-pairing-btn" class="btn btn-secondary">Edit PIN / Token</button>
         </div>
       </div>
     </section>
 
     <!-- View: Unlocked Keys List -->
     <section id="view-keys" class="view hidden">
-      <div class="search-bar">
-        <svg class="search-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <circle cx="11" cy="11" r="8"/>
-          <line x1="21" y1="21" x2="16.65" y2="16.65"/>
-        </svg>
-        <input type="text" id="search-input" placeholder="Search keys by name or service..." />
-        <button id="clear-search-btn" class="icon-btn clear-btn hidden" title="Clear search">&times;</button>
+      <div class="search-and-actions">
+        <div class="search-bar">
+          <svg class="search-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="8"/>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+          </svg>
+          <input type="text" id="search-input" placeholder="Search keys..." />
+          <button id="clear-search-btn" class="icon-btn clear-btn hidden" title="Clear search">&times;</button>
+        </div>
+        <button id="open-add-key-btn" class="btn-primary-compact" title="Add Key to Vault">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <line x1="12" y1="5" x2="12" y2="19"></line>
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+          </svg>
+          Add
+        </button>
       </div>
+
+      <!-- Domain-Aware Smart Suggestions -->
+      <div id="suggested-section" class="suggested-section hidden">
+        <div class="suggested-header">
+          <span class="sparkle-icon">✨</span>
+          <span id="suggested-domain-text">Suggested for this site</span>
+        </div>
+        <div id="suggested-keys-container" class="keys-list suggested-list"></div>
+      </div>
+
+      <div id="all-keys-header" class="section-sub-header hidden">All Vault Keys</div>
 
       <div id="keys-container" class="keys-list">
         <!-- Injected via JavaScript -->
@@ -125,6 +166,43 @@
         <p>No keys match your query.</p>
       </div>
     </section>
+
+    <!-- Modal: Add New Key to Vault -->
+    <div id="modal-add-key" class="modal-overlay hidden">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h4>Save New Key to Vault</h4>
+          <button id="close-add-modal-btn" class="icon-btn" title="Close">&times;</button>
+        </div>
+        <div class="modal-body">
+          <div class="input-group">
+            <label for="new-key-name">Key Name</label>
+            <input type="text" id="new-key-name" placeholder="e.g. OpenAI GPT-4 Key" />
+          </div>
+          <div class="input-group">
+            <label for="new-key-service">Service</label>
+            <input type="text" id="new-key-service" placeholder="e.g. OpenAI, Anthropic, Stripe" />
+          </div>
+          <div class="input-group">
+            <label for="new-key-value">API Key Secret</label>
+            <input type="password" id="new-key-value" placeholder="Paste secret key here..." />
+          </div>
+          <div class="input-group">
+            <label for="new-key-env">Environment</label>
+            <select id="new-key-env" class="env-select">
+              <option value="prod" selected>Production (prod)</option>
+              <option value="dev">Development (dev)</option>
+              <option value="staging">Staging (staging)</option>
+              <option value="test">Testing (test)</option>
+            </select>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button id="cancel-add-btn" class="btn btn-secondary">Cancel</button>
+          <button id="save-new-key-btn" class="btn btn-primary">Save to Phone & PC</button>
+        </div>
+      </div>
+    </div>
 
     <!-- Footer -->
     <footer class="footer">

@@ -38,7 +38,9 @@ class VaultDrawer extends StatelessWidget {
     final provider = context.watch<VaultProvider>();
     final settings = context.watch<SettingsProvider>();
     final vaults = settings.availableVaults;
-    final activeVaultId = settings.activeVaultId;
+    final activeVaultId = vaults.any((v) => v['id'] == provider.activeVaultId)
+        ? provider.activeVaultId
+        : (vaults.isNotEmpty ? vaults.first['id'] : 'default');
 
     final folders = provider.vault?.folders ?? [];
     final allKeys = provider.vault?.keys ?? [];
@@ -105,6 +107,8 @@ class VaultDrawer extends StatelessWidget {
                           _closeDrawerIfOpen(context);
                           onCreateVault();
                         } else if (val != null && val != activeVaultId) {
+                          _closeDrawerIfOpen(context);
+                          settings.setActiveVaultId(val);
                           provider.switchVault(val);
                         }
                       },

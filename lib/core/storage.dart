@@ -7,19 +7,23 @@ import 'security.dart';
 
 class StorageService {
   final SecurityService _securityService;
-  
+
   StorageService(this._securityService);
 
   Future<File> _getVaultFile(String vaultId) async {
     final directory = await getApplicationDocumentsDirectory();
-    final filename = vaultId == 'default' ? 'api_key_manager_vault.enc' : 'api_key_manager_vault_$vaultId.enc';
+    final filename = vaultId == 'default'
+        ? 'api_key_manager_vault.enc'
+        : 'api_key_manager_vault_$vaultId.enc';
     final path = '${directory.path}/$filename';
     return File(path);
   }
 
   Future<File> _getSaltFile(String vaultId) async {
     final directory = await getApplicationDocumentsDirectory();
-    final filename = vaultId == 'default' ? 'api_key_manager_salt.dat' : 'api_key_manager_salt_$vaultId.dat';
+    final filename = vaultId == 'default'
+        ? 'api_key_manager_salt.dat'
+        : 'api_key_manager_salt_$vaultId.dat';
     final path = '${directory.path}/$filename';
     return File(path);
   }
@@ -38,17 +42,24 @@ class StorageService {
     }
 
     final encryptedString = await file.readAsString();
-    final decryptedJson = await _securityService.decryptData(encryptedString, secretKey);
+    final decryptedJson =
+        await _securityService.decryptData(encryptedString, secretKey);
     return Vault.fromJson(jsonDecode(decryptedJson));
   }
 
   /// Serializes and encrypts the vault to disk.
-  Future<void> saveVault(Vault vault, SecretKey secretKey, String vaultId) async {
+  Future<void> saveVault(
+      Vault vault, SecretKey secretKey, String vaultId) async {
     final jsonString = jsonEncode(vault.toJson());
-    final encryptedString = await _securityService.encryptData(jsonString, secretKey);
-    
+    final encryptedString =
+        await _securityService.encryptData(jsonString, secretKey);
+
     final file = await _getVaultFile(vaultId);
-    await file.writeAsString(encryptedString);
+    final temporaryFile = File(
+      '${file.path}.${DateTime.now().microsecondsSinceEpoch}.tmp',
+    );
+    await temporaryFile.writeAsString(encryptedString, flush: true);
+    await temporaryFile.rename(file.path);
   }
 
   /// Loads the salt used for deriving the master password key.

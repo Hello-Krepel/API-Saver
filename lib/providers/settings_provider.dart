@@ -12,7 +12,8 @@ class SettingsProvider with ChangeNotifier {
   static const String _availableVaultsKey = 'available_vaults_json';
   static const String _browserBridgeEnabledKey = 'browser_bridge_enabled';
   static const String _browserPairingTokenKey = 'browser_pairing_token';
-  
+  static const String _browserPairingPinKey = 'browser_pairing_pin';
+
   int _autoLockMinutes = 5; // Default 5 minutes. 0 means disabled.
   int get autoLockMinutes => _autoLockMinutes;
 
@@ -38,6 +39,9 @@ class SettingsProvider with ChangeNotifier {
 
   String _browserPairingToken = '';
   String get browserPairingToken => _browserPairingToken;
+
+  String _browserPairingPin = '';
+  String get browserPairingPin => _browserPairingPin;
 
   SettingsProvider() {
     _loadSettings();
@@ -65,7 +69,8 @@ class SettingsProvider with ChangeNotifier {
         final jsonString = prefs.getString(_availableVaultsKey);
         if (jsonString != null) {
           final List<dynamic> decoded = jsonDecode(jsonString);
-          _availableVaults = decoded.map((e) => Map<String, String>.from(e)).toList();
+          _availableVaults =
+              decoded.map((e) => Map<String, String>.from(e)).toList();
         }
       } catch (e) {
         // Fallback to default
@@ -73,9 +78,14 @@ class SettingsProvider with ChangeNotifier {
     }
     _isBrowserBridgeEnabled = prefs.getBool(_browserBridgeEnabledKey) ?? false;
     _browserPairingToken = prefs.getString(_browserPairingTokenKey) ?? '';
-    if (_browserPairingToken.isEmpty) {
+    if (!RegExp(r'^[a-f0-9]{32}$').hasMatch(_browserPairingToken)) {
       _browserPairingToken = _generateToken();
       await prefs.setString(_browserPairingTokenKey, _browserPairingToken);
+    }
+    _browserPairingPin = prefs.getString(_browserPairingPinKey) ?? '';
+    if (!RegExp(r'^[0-9]{6}$').hasMatch(_browserPairingPin)) {
+      _browserPairingPin = _generatePin();
+      await prefs.setString(_browserPairingPinKey, _browserPairingPin);
     }
     notifyListeners();
   }
@@ -143,9 +153,22 @@ class SettingsProvider with ChangeNotifier {
     notifyListeners();
   }
 
-  static String _generateToken() {
-    const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+  Future<void> regeneratePairingPin() async {
+    _browserPairingPin = _generatePin();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_browserPairingPinKey, _browserPairingPin);
+    notifyListeners();
+  }
+
+  static String _generatePin() {
     final rand = Random.secure();
-    return List.generate(48, (_) => chars[rand.nextInt(chars.length)]).join();
+    return rand.nextInt(1000000).toString().padLeft(6, '0');
+  }
+
+  static String _generateToken() {
+    final rand = Random.secure();
+    return List<int>.generate(16, (_) => rand.nextInt(256))
+        .map((byte) => byte.toRadixString(16).padLeft(2, '0'))
+        .join();
   }
 }
