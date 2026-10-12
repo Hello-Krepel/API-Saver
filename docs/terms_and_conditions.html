@@ -132,7 +132,7 @@
       <li>Direct API endpoint pinging and verification ("Test Key") against AI model providers.</li>
       <li>Security tools including auto-locking, clipboard clearing, and an optional dead-man's wipe switch.</li>
       <li>Local Android Home-screen widget integration for rapid, masked access to favorite keys.</li>
-      <li>Optional local desktop/browser bridge on localhost port 41233.</li>
+      <li>Optional local network bridge on port 41233 for Android and Windows app interoperability.</li>
     </ul>
 
     <h2>2. Zero-Knowledge Architecture & Encryption</h2>
@@ -158,7 +158,7 @@
     <ul>
       <li><strong>USE_BIOMETRIC / USE_FINGERPRINT:</strong> Handled entirely by the Android OS framework. Your biometric templates never leave device hardware.</li>
       <li><strong>INTERNET:</strong> Utilized strictly for outbound provider endpoint verification and home-screen widget data synchronization. No personal data, tracking metrics, or analytics are transmitted.</li>
-      <li><strong>Local Companion Bridge:</strong> If enabled, opens a local-only server on <code>127.0.0.1:41233</code>. You are responsible for the physical and process security of your local environment.</li>
+      <li><strong>Local Companion Bridge:</strong> If enabled, opens an HTTP server on port <code>41233</code> for Android and Windows pairing. Use only on a trusted private network; the connection is not encrypted.</li>
     </ul>
 
     <h2>5. Subscriptions and In-App Purchases (Optional Future Features)</h2>

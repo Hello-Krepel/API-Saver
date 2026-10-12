@@ -4,11 +4,12 @@ import 'package:flutter/foundation.dart';
 import 'package:provider/provider.dart';
 import 'providers/vault_provider.dart';
 import 'providers/settings_provider.dart';
+import 'core/subscription_service.dart';
 import 'ui/screens/auth_screen.dart';
 import 'ui/screens/dashboard_screen.dart';
 
 import 'core/desktop_integration.dart';
-import 'core/browser_bridge_service.dart';
+import 'core/companion_bridge_service.dart';
 import 'core/widget_service.dart';
 import 'ui/widgets/quick_switcher_dialog.dart';
 import 'ui/widgets/desktop_title_bar.dart';
@@ -16,7 +17,7 @@ import 'ui/screens/splash_screen.dart';
 
 final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
 DesktopIntegrationService? desktopService;
-final BrowserBridgeService browserBridge = BrowserBridgeService();
+final CompanionBridgeService companionBridge = CompanionBridgeService();
 
 bool _isQuickSwitcherOpen = false;
 
@@ -51,7 +52,7 @@ Future<void> _handleQuickSwitcherTriggered() async {
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  
+
   desktopService = DesktopIntegrationService(
     onQuickSwitcherTriggered: _handleQuickSwitcherTriggered,
   );
@@ -62,6 +63,9 @@ void main() async {
       providers: [
         ChangeNotifierProvider(create: (_) => VaultProvider()),
         ChangeNotifierProvider(create: (_) => SettingsProvider()),
+        ChangeNotifierProvider(
+          create: (_) => SubscriptionService()..initialize(),
+        ),
       ],
       child: const ApiKeyManagerApp(),
     ),
@@ -95,21 +99,15 @@ class ApiKeyManagerApp extends StatelessWidget {
         if (!DesktopTitleBar.isDesktop) {
           return content;
         }
-        return Overlay(
-          initialEntries: [
-            OverlayEntry(
-              builder: (context) => Material(
-                color: const Color(0xFF121212),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    const DesktopTitleBar(),
-                    Expanded(child: content),
-                  ],
-                ),
-              ),
-            ),
-          ],
+        return Material(
+          color: const Color(0xFF121212),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const DesktopTitleBar(),
+              Expanded(child: content),
+            ],
+          ),
         );
       },
       home: const SplashScreen(),
@@ -206,18 +204,21 @@ class _AuthWrapperState extends State<AuthWrapper> {
 
   void _configureBridge(VaultProvider vault, SettingsProvider settings) {
     if (!kIsWeb) {
-      browserBridge.configure(
-        pairingToken: settings.browserPairingToken,
-        pairingPin: settings.browserPairingPin,
+      companionBridge.configure(
+        pairingToken: settings.companionPairingToken,
+        pairingPin: settings.companionPairingPin,
         keysFetcher: () => vault.vault?.keys,
         keyUpdater: (key) => vault.updateKey(key),
         keyAdder: (key) => vault.addKey(key),
+        subscriptionUpdater: (active) => context
+            .read<SubscriptionService>()
+            .setPairedAndroidEntitlement(active),
       );
-      browserBridge.setVaultUnlocked(vault.isUnlocked);
-      if (settings.isBrowserBridgeEnabled && vault.isUnlocked) {
-        browserBridge.start();
+      companionBridge.setVaultUnlocked(vault.isUnlocked);
+      if (settings.isCompanionBridgeEnabled && vault.isUnlocked) {
+        companionBridge.start();
       } else {
-        browserBridge.stop();
+        companionBridge.stop();
       }
     }
   }

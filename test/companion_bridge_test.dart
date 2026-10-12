@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:api_key_manager/core/browser_bridge_service.dart';
+import 'package:api_key_manager/core/companion_bridge_service.dart';
 import 'package:api_key_manager/models/api_key.dart';
 import 'package:api_key_manager/providers/settings_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -9,15 +9,15 @@ import 'package:shared_preferences/shared_preferences.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  group('BrowserBridgeService & local access token tests', () {
-    late BrowserBridgeService bridge;
+  group('CompanionBridgeService & local access token tests', () {
+    late CompanionBridgeService bridge;
     const testPin = '839201';
     const testToken = '0123456789abcdef0123456789abcdef';
     late List<ApiKey> sampleKeys;
 
     setUp(() async {
       HttpOverrides.global = null;
-      bridge = BrowserBridgeService();
+      bridge = CompanionBridgeService();
       sampleKeys = [
         ApiKey(
           id: 'test-openai-1',
@@ -46,38 +46,6 @@ void main() {
       await bridge.stop();
     });
 
-    test('OPTIONS preflight returns CORS and Private Network Access headers',
-        () async {
-      final client = HttpClient();
-      final request = await client.openUrl(
-          'OPTIONS', Uri.parse('http://127.0.0.1:41233/status'));
-      request.headers.set('Origin', 'chrome-extension://testextensionid');
-      request.headers.set('Access-Control-Request-Method', 'GET');
-      request.headers.set('Access-Control-Request-Private-Network', 'true');
-      final response = await request.close();
-
-      expect(response.statusCode, equals(HttpStatus.ok));
-      expect(response.headers.value('access-control-allow-private-network'),
-          equals('true'));
-      expect(
-          response.headers.value('access-control-allow-origin'), equals('*'));
-      client.close();
-    });
-
-    test('OPTIONS preflight on multi-segment route /keys/test-id succeeds',
-        () async {
-      final client = HttpClient();
-      final request = await client.openUrl(
-          'OPTIONS', Uri.parse('http://127.0.0.1:41233/keys/test-openai-1'));
-      request.headers.set('Access-Control-Request-Private-Network', 'true');
-      final response = await request.close();
-
-      expect(response.statusCode, equals(HttpStatus.ok));
-      expect(response.headers.value('access-control-allow-private-network'),
-          equals('true'));
-      client.close();
-    });
-
     test('Rejects request with missing or incorrect PIN with 401', () async {
       final client = HttpClient();
 
@@ -97,7 +65,9 @@ void main() {
       client.close();
     });
 
-    test('Accepts both 6-digit PIN and 32-character token with or without Bearer prefix', () async {
+    test(
+        'Accepts both 6-digit PIN and 32-character token with or without Bearer prefix',
+        () async {
       final client = HttpClient();
 
       // 1. Accepts 6-digit PIN
@@ -159,7 +129,8 @@ void main() {
 
       // Verify usage log was added
       expect(sampleKeys.first.usageHistory.length, equals(1));
-      expect(sampleKeys.first.usageHistory.first.action, contains('extension'));
+      expect(sampleKeys.first.usageHistory.first.action,
+          contains('companion app'));
 
       client.close();
     });
@@ -175,16 +146,18 @@ void main() {
       final settings = SettingsProvider();
       await Future.delayed(const Duration(milliseconds: 50));
 
-      expect(settings.browserPairingToken, matches(RegExp(r'^[a-f0-9]{32}$')));
-      expect(settings.browserPairingPin, matches(RegExp(r'^[0-9]{6}$')));
+      expect(
+          settings.companionPairingToken, matches(RegExp(r'^[a-f0-9]{32}$')));
+      expect(settings.companionPairingPin, matches(RegExp(r'^[0-9]{6}$')));
 
       // Test regenerate token
       await settings.regeneratePairingToken();
-      expect(settings.browserPairingToken, matches(RegExp(r'^[a-f0-9]{32}$')));
+      expect(
+          settings.companionPairingToken, matches(RegExp(r'^[a-f0-9]{32}$')));
 
       // Test regenerate PIN
       await settings.regeneratePairingPin();
-      expect(settings.browserPairingPin, matches(RegExp(r'^[0-9]{6}$')));
+      expect(settings.companionPairingPin, matches(RegExp(r'^[0-9]{6}$')));
     });
 
     test('Does not connect to the public cloud relay', () async {

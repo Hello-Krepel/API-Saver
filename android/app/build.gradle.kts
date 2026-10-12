@@ -15,7 +15,7 @@ if (keystorePropertiesFile.exists()) {
 
 android {
     namespace = "com.apikeymanager.api_key_manager"
-    compileSdk = 37
+    compileSdk = 36
     ndkVersion = "28.2.13676358"
 
     compileOptions {
@@ -51,11 +51,13 @@ android {
     buildTypes {
         release {
             val releaseConfig = signingConfigs.findByName("release")
-            if (releaseConfig?.storeFile != null && releaseConfig.storeFile!!.exists()) {
-                signingConfig = releaseConfig
-            } else {
-                signingConfig = signingConfigs.getByName("debug")
+            if (releaseConfig?.storeFile == null || !releaseConfig.storeFile!!.exists()) {
+                throw GradleException(
+                    "A valid upload keystore is required for deployment builds. " +
+                        "Configure android/key.properties; release builds will not use a debug key."
+                )
             }
+            signingConfig = releaseConfig
         }
     }
 }
@@ -70,9 +72,3 @@ flutter {
     source = "../.."
 }
 
-// Disable NDK symbol stripping tasks to avoid issues when cmdline-tools are missing
-tasks.configureEach {
-    if (name.startsWith("strip") && name.contains("Release")) {
-        enabled = false
-    }
-}

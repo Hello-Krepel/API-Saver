@@ -27,7 +27,9 @@ Based on the original Concept Document, here is the current progress of the appl
 - **Quick Switcher:** Global Spotlight/Raycast-style overlay to retrieve keys via `Ctrl/Cmd + Shift + K`.
 - **System Tray Integration:** App runs persistently in the background (desktop).
 - **Drag-and-Drop .env Import:** Drag `.env` files into the app to intelligently parse and bulk-import API keys (desktop).
-- **Browser Extension Bridge:** Secure local HTTP API on port 41233 for companion browser extensions to auto-fill keys.
+- **Android ↔ Windows Bridge:** Pair the Android app with the Windows vault over a local network to browse and copy keys.
+
+To connect, unlock the Windows vault, enable **Android ↔ Windows Bridge** in Settings, then enter the Windows PC's local IP address and the displayed PIN in the Android app's bridge dialog. Keep both devices on the same trusted private Wi-Fi; the local connection uses HTTP. On Windows, run `ipconfig` to find the IPv4 address. For USB, run `adb reverse tcp:41233 tcp:41233` and use `127.0.0.1` as the address.
 
 - **Home-screen Widget:** Android home-screen widget displaying favorite API keys with masked previews, one-tap quick copying, auto-lock security masking, and direct app unlock integration.
 

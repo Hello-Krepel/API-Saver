@@ -25,15 +25,6 @@ subprojects {
     }
 }
 
-// Disable NDK symbol stripping across all projects (cmdline-tools not installed)
-allprojects {
-    tasks.configureEach {
-        if (name.startsWith("strip") && name.contains("Release")) {
-            enabled = false
-        }
-    }
-}
-
 tasks.register<Delete>("clean") {
     delete(rootProject.layout.buildDirectory)
 }

@@ -34,14 +34,14 @@ class SettingsProvider with ChangeNotifier {
   ];
   List<Map<String, String>> get availableVaults => _availableVaults;
 
-  bool _isBrowserBridgeEnabled = false;
-  bool get isBrowserBridgeEnabled => _isBrowserBridgeEnabled;
+  bool _isCompanionBridgeEnabled = false;
+  bool get isCompanionBridgeEnabled => _isCompanionBridgeEnabled;
 
   String _browserPairingToken = '';
-  String get browserPairingToken => _browserPairingToken;
+  String get companionPairingToken => _browserPairingToken;
 
   String _browserPairingPin = '';
-  String get browserPairingPin => _browserPairingPin;
+  String get companionPairingPin => _browserPairingPin;
 
   SettingsProvider() {
     _loadSettings();
@@ -76,7 +76,8 @@ class SettingsProvider with ChangeNotifier {
         // Fallback to default
       }
     }
-    _isBrowserBridgeEnabled = prefs.getBool(_browserBridgeEnabledKey) ?? false;
+    _isCompanionBridgeEnabled =
+        prefs.getBool(_browserBridgeEnabledKey) ?? false;
     _browserPairingToken = prefs.getString(_browserPairingTokenKey) ?? '';
     if (!RegExp(r'^[a-f0-9]{32}$').hasMatch(_browserPairingToken)) {
       _browserPairingToken = _generateToken();
@@ -139,8 +140,8 @@ class SettingsProvider with ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> setBrowserBridgeEnabled(bool enabled) async {
-    _isBrowserBridgeEnabled = enabled;
+  Future<void> setCompanionBridgeEnabled(bool enabled) async {
+    _isCompanionBridgeEnabled = enabled;
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool(_browserBridgeEnabledKey, enabled);
     notifyListeners();

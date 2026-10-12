@@ -10,37 +10,30 @@ import '../models/usage_log.dart';
 typedef VaultKeysFetcher = List<ApiKey>? Function();
 typedef KeyUpdater = Future<void> Function(ApiKey key);
 typedef KeyAdder = Future<void> Function(ApiKey key);
+typedef SubscriptionUpdater = Future<void> Function(bool active);
 
 const int _kBridgePort = 41233;
-
-/// Headers added to every HTTP response for CORS, Chrome Private Network Access, and security.
-Map<String, String> get _corsHeaders => {
-      'Access-Control-Allow-Origin': '*',
-      'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-      'Access-Control-Allow-Headers':
-          'Authorization, Content-Type, Access-Control-Request-Private-Network',
-      'Access-Control-Allow-Private-Network': 'true',
-      'Access-Control-Max-Age': '86400',
-      'X-Content-Type-Options': 'nosniff',
-    };
 
 Response _jsonResponse(Object body, {int status = 200}) => Response(
       status,
       body: jsonEncode(body),
       headers: {
         'Content-Type': 'application/json',
-        ..._corsHeaders,
+        'X-Content-Type-Options': 'nosniff'
       },
     );
 
-class BrowserBridgeService {
+class CompanionBridgeService {
   HttpServer? _server;
   String _pairingToken = '';
   String _pairingPin = '';
   bool _isVaultUnlocked = false;
+  int _failedAuthAttempts = 0;
+  DateTime? _authBlockedUntil;
   VaultKeysFetcher? _keysFetcher;
   KeyUpdater? _keyUpdater;
   KeyAdder? _keyAdder;
+  SubscriptionUpdater? _subscriptionUpdater;
 
   // In-flight & recent request deduplication caches (TTL: 60 seconds)
   final Map<String, ApiKey> _processedRequestIds = {};
@@ -59,12 +52,14 @@ class BrowserBridgeService {
     required VaultKeysFetcher keysFetcher,
     required KeyUpdater keyUpdater,
     KeyAdder? keyAdder,
+    SubscriptionUpdater? subscriptionUpdater,
   }) {
     _pairingToken = pairingToken;
     if (pairingPin != null) _pairingPin = pairingPin;
     _keysFetcher = keysFetcher;
     _keyUpdater = keyUpdater;
     if (keyAdder != null) _keyAdder = keyAdder;
+    if (subscriptionUpdater != null) _subscriptionUpdater = subscriptionUpdater;
   }
 
   void setVaultUnlocked(bool unlocked) {
@@ -82,18 +77,18 @@ class BrowserBridgeService {
       router.get('/keys', _handleListKeys);
       router.get('/keys/<id>', _handleGetKey);
       router.post('/keys', _handleAddKey);
+      router.post('/subscription', _handleSubscription);
 
       final pipeline = const Pipeline()
-          .addMiddleware(_corsMiddleware)
           .addMiddleware(_authMiddleware)
           .addHandler(router.call);
 
-      _server = await shelf_io.serve(
-          pipeline, InternetAddress.anyIPv4, _kBridgePort);
+      _server =
+          await shelf_io.serve(pipeline, InternetAddress.anyIPv4, _kBridgePort);
       debugPrint(
-          '[BrowserBridge] Local HTTP server listening on 0.0.0.0:$_kBridgePort');
+          '[CompanionBridge] Local HTTP server listening on 0.0.0.0:$_kBridgePort');
     } catch (e) {
-      debugPrint('[BrowserBridge] Local HTTP server failed to start: $e');
+      debugPrint('[CompanionBridge] Local HTTP server failed to start: $e');
     }
   }
 
@@ -102,24 +97,19 @@ class BrowserBridgeService {
     await _server?.close(force: true);
     _server = null;
 
-    debugPrint('[BrowserBridge] Service stopped.');
+    debugPrint('[CompanionBridge] Service stopped.');
   }
 
   // --- Local HTTP Middleware & Handlers ---
 
-  Middleware get _corsMiddleware => (Handler inner) {
-        return (Request request) async {
-          if (request.method == 'OPTIONS') {
-            return Response.ok(null, headers: _corsHeaders);
-          }
-          final response = await inner(request);
-          return response.change(headers: _corsHeaders);
-        };
-      };
-
   Middleware get _authMiddleware => (Handler inner) {
         return (Request request) {
-          if (request.method == 'OPTIONS') return inner(request);
+          final blockedUntil = _authBlockedUntil;
+          if (blockedUntil != null && DateTime.now().isBefore(blockedUntil)) {
+            return _jsonResponse(
+                {'error': 'Too many failed attempts. Try again shortly.'},
+                status: 429);
+          }
 
           final auth = (request.headers['authorization'] ?? '').trim();
           String token = '';
@@ -134,12 +124,19 @@ class BrowserBridgeService {
 
           final matchesToken = expectedToken.isNotEmpty &&
               token.toLowerCase() == expectedToken.toLowerCase();
-          final matchesPin =
-              expectedPin.isNotEmpty && token == expectedPin;
+          final matchesPin = expectedPin.isNotEmpty && token == expectedPin;
 
           if (!matchesToken && !matchesPin) {
+            _failedAuthAttempts++;
+            if (_failedAuthAttempts >= 5) {
+              _failedAuthAttempts = 0;
+              _authBlockedUntil =
+                  DateTime.now().add(const Duration(minutes: 1));
+            }
             return _jsonResponse({'error': 'Unauthorized'}, status: 401);
           }
+          _failedAuthAttempts = 0;
+          _authBlockedUntil = null;
           return inner(request);
         };
       };
@@ -150,6 +147,21 @@ class BrowserBridgeService {
       'port': _kBridgePort,
       'cloudConnected': false,
     });
+  }
+
+  Future<Response> _handleSubscription(Request request) async {
+    try {
+      final body =
+          jsonDecode(await request.readAsString()) as Map<String, dynamic>;
+      final active = body['active'];
+      if (active is! bool) {
+        return _jsonResponse({'error': 'Invalid entitlement'}, status: 400);
+      }
+      await _subscriptionUpdater?.call(active);
+      return _jsonResponse({'success': true, 'active': active});
+    } catch (e) {
+      return _jsonResponse({'error': e.toString()}, status: 400);
+    }
   }
 
   Response _handleListKeys(Request request) {
@@ -180,7 +192,7 @@ class BrowserBridgeService {
       final key = keys.firstWhere((k) => k.id == id);
       key.addUsageLog(UsageLog(
         timestamp: DateTime.now(),
-        action: 'accessed via companion extension (local bridge)',
+        action: 'accessed via Android companion app (local bridge)',
       ));
       await _keyUpdater?.call(key);
       return _jsonResponse({
@@ -231,7 +243,7 @@ class BrowserBridgeService {
     if (reqId != null &&
         reqId.isNotEmpty &&
         _processedRequestIds.containsKey(reqId)) {
-      debugPrint('[BrowserBridge] Deduplicating add key by reqId: $reqId');
+      debugPrint('[CompanionBridge] Deduplicating add key by reqId: $reqId');
       return _processedRequestIds[reqId]!;
     }
 
@@ -240,12 +252,12 @@ class BrowserBridgeService {
         '${service.toLowerCase()}::${name.toLowerCase()}::$keyValue';
     if (clientKeyId.isNotEmpty && _recentAddedKeys.containsKey(clientKeyId)) {
       debugPrint(
-          '[BrowserBridge] Deduplicating add key by clientKeyId: $clientKeyId');
+          '[CompanionBridge] Deduplicating add key by clientKeyId: $clientKeyId');
       return _recentAddedKeys[clientKeyId]!;
     }
     if (_recentAddedKeys.containsKey(signature)) {
       debugPrint(
-          '[BrowserBridge] Deduplicating add key by signature: $signature');
+          '[CompanionBridge] Deduplicating add key by signature: $signature');
       return _recentAddedKeys[signature]!;
     }
 
@@ -262,7 +274,7 @@ class BrowserBridgeService {
 
     newKey.addUsageLog(UsageLog(
       timestamp: DateTime.now(),
-      action: 'created via companion extension ($source)',
+      action: 'created via companion app ($source)',
     ));
 
     await _keyAdder?.call(newKey);

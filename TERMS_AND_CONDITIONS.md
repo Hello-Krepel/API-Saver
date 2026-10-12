@@ -18,7 +18,7 @@ By installing, accessing, or using the Application, you agree to be bound by the
 - Biometric authentication (fingerprint / facial recognition) via native device security hardware.
 - Optional automated security features such as configurable auto-lock, clipboard auto-clearing, and a configurable dead-man's switch.
 - Direct-to-provider endpoint validation ("Test Key") against third-party AI platforms.
-- Optional local localhost companion bridge (port 41233) for desktop/browser extension interoperability.
+- Optional local network companion bridge (port 41233) for Android and Windows interoperability.
 - Android home-screen widget for convenient masked access to favorite keys.
 
 ---
