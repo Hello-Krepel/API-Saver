@@ -56,3 +56,4 @@ app.*.map.json
 playstore_share_package/
 *.zip
 legal_pages_export/
+.venv/
